@@ -45,3 +45,10 @@ Never weaken a check, change the budget or substitute an easier distance to
 hide a failure. A disagreement with another checker names the input hash,
 part, settings and both results. A green report permits the requested review
 upload; it is neither upload authorization nor human artistic acceptance.
+
+Measured QA does not judge how a character looks. For a human or other
+character, also run [character critique rounds](../../docs/character-critique.md)
+(`python -m studio_tools.character_critique`): an independent critic judges
+multi-angle in-engine stills against declared rows (hair from every side, seams,
+facial structure, proportions, shade, drift from the concept) until every row
+passes or the round cap sends the best round to the owner.
