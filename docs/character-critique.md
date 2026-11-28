@@ -21,9 +21,9 @@ python -m studio_tools.character_critique status --loop <loop>
 
 ### Views
 
-A view names where the camera is, what it frames and how it is lit: `{id, frame: head | body | play, azimuth_deg, elevation_deg, light: key | shadow | flat}`. Azimuth 0 faces the character, +90 is its left side, 180 its back. `play` is the game's own camera at 1:1 game pixels. `shadow` puts the light behind the far shoulder; `flat` is the paint alone, unlit.
+A view names where the camera is, what it frames and how it is lit: `{id, frame: head | body | play | far, azimuth_deg, elevation_deg, light: key | shadow | flat}`. Azimuth 0 faces the character, +90 is its left side, 180 its back. `play` is the game's own camera at 1:1 game pixels. `far` is the head from that same play distance through a long lens, so that whatever the game changes with distance (an outline of fixed width on screen, level of detail, mip levels) is judged at close-up size; in a play still the same faults are a few pixels of noise, and a close-up does not have them at all. `shadow` puts the light behind the far shoulder; `flat` is the paint alone, unlit.
 
-The human plan has nineteen views: the head from nine sides (front, both quarters, both sides, both back quarters, back, top), from below, once in shade and twice as flat paint; the body from four sides; and the play camera from front and back. The back and side views are in the plan because a head built from a front-facing concept is finished at the front and guessed everywhere else. A game adds views (a hat off, a hood down, a signature pose) and removes none without a reason in its criteria log.
+The human plan has twenty-two views: the head from nine sides (front, both quarters, both sides, both back quarters, back, top), from below, once in shade and twice as flat paint; the body from four sides; the play camera from front and back; and the head from play distance through a long lens from the front, a quarter and the back. The back and side views are in the plan because a head built from a front-facing concept is finished at the front and guessed everywhere else. A game adds views (a hat off, a hood down, a signature pose) and removes none without a reason in its criteria log.
 
 The capture script belongs to the game and is pinned in its repository: it builds each character the way the game does (run-time parts, shaders, the look the player sees) and renders it in the renderer the row names as authoritative. A capture from the editable source, or from a viewer that draws the model differently, is lab evidence.
 
@@ -44,7 +44,7 @@ The capture script belongs to the game and is pinned in its repository: it build
 | H9 Eyes | misaligned iris and lids, a crossed or blank gaze |
 | H10 Head, neck and headwear sit together (structural) | a gap or tone jump at the neck, a floating or cutting hat |
 | H11 It is the character that was asked for | drift from the concept and the written intent |
-| H12 Reads at play distance | an unreadable or look-alike head at the game's camera |
+| H12 Reads at play distance | an unreadable or look-alike head at the game's camera; a face the far outline swallows or scribbles over |
 
 Reword the rules for the game's style and add its own rows. Keep each rule something a critic can point at in an image. Only declared rows can fail; anything else the critic sees is a note for the owner.
 

@@ -134,7 +134,8 @@ def prepare(loop, number, subjects, raw, criteria, views, builder, build, captur
         sheet(f"{name}_paint.jpg", [(v, at(v)) for v in plan if v in have and light[v] == "flat"],
               f"{name}: the paint alone, unlit (lab evidence: it can open a defect, not close one)", title=f"{name}  round {number}  paint only")
         sheet(f"{name}_body.jpg", [(v, at(v)) for v in plan if v in have and frame[v] != "head"],
-              f"{name}: the whole figure, and the game's usual camera (play_*)", title=f"{name}  round {number}  body and play distance")
+              f"{name}: the whole figure, the game's usual camera (play_*), and the head from play distance through a long lens (far_*)",
+              title=f"{name}  round {number}  body and play distance")
         refs = [(f"reference: {ref_id}", root / entry["path"]) for ref_id, entry in record["references"].items()]
         beside = [(f"candidate: {v}", at(v)) for v in ("head_front", "head_q_left", "body_front") if v in have]
         if refs and beside:
@@ -211,7 +212,9 @@ def brief(manifest):
             "- `references/`: each character's concept image, as given to the builder.", "",
             "View names say where the camera is: `front` faces the character, `q` is a three-quarter view, `side`, `back_q` and "
             "`back` go round, `top` looks down on the hair, `low` looks up under the jaw. `_shadow` has the light behind the "
-            "far shoulder. `_flat` is the paint with no light at all, and `play_*` is the game's own camera at game pixels.", ""]
+            "far shoulder. `_flat` is the paint with no light at all, and `play_*` is the game's own camera at game pixels. "
+            "`far_*` is the head seen from that same play distance through a long lens: it shows at close-up size what the "
+            "game draws from far (its outline is as wide on screen at every distance, so it is far heavier on the model there).", ""]
     if manifest.get("lighting_note"):
         out += [manifest["lighting_note"], ""]
     out += [f"Build under review: {manifest['build']}. Manifest digest: `{manifest['content_digest']}`.", "",

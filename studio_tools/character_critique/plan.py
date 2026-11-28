@@ -2,7 +2,10 @@
 
 # Azimuth turns the camera round the character: 0 looks at the face, +90 at the character's left
 # side, 180 at the back. Elevation raises the camera. "frame" is what the still must hold: the head
-# and neck, the whole figure, or the game's own usual camera ("play", at 1:1 game pixels).
+# and neck, the whole figure, the game's own usual camera ("play", at 1:1 game pixels), or the head
+# from that same play distance through a long lens ("far"): whatever the game changes with distance
+# (an outline of fixed width on screen, level of detail, mip levels) is then seen at close-up size,
+# where a play still only shows it as a few pixels of noise.
 # "light": key = the game's light from the camera's side, shadow = the same light from behind the
 # far shoulder (the face mostly in shade), flat = the paint alone, unlit (lab evidence only).
 
@@ -31,6 +34,9 @@ HUMAN_VIEWS = [
     _view("body_back", "body", 180),
     _view("play_front", "play", 0),
     _view("play_back", "play", 180),
+    _view("far_front", "far", 0, -8),
+    _view("far_q_left", "far", 40, 10),
+    _view("far_back", "far", 180, 12),
 ]
 
 HEAD_ROUND = ["head_front", "head_q_left", "head_q_right", "head_side_left", "head_side_right",
@@ -97,8 +103,10 @@ HUMAN_CRITERIA = [
          ["head_front", "head_q_left", "body_front"], references=["concept", "intent"], authoritative="either"),
     _row("H12", "Reads at play distance",
          "From the game's usual camera, at game pixels, the head and hair are a clear shape, the character can be "
-         "told from the others in its roster, and no defect from the rows above is visible.",
-         ["play_front", "play_back"]),
+         "told from the others in its roster, and no defect from the rows above is visible. Through a long lens "
+         "from that same distance (far_*), the face is still a face: the outline and the far level of detail do "
+         "not swallow the eyes, nose or mouth, draw wedges or scribbles over the skin, or break the hair into noise.",
+         ["play_front", "play_back", "far_front", "far_q_left", "far_back"]),
 ]
 
 KINDS = {"human": (HUMAN_VIEWS, HUMAN_CRITERIA)}
