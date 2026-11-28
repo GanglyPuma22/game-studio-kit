@@ -288,5 +288,32 @@ class RoundTests(unittest.TestCase):
         self.assertEqual((errors, verdict["closed_defects"]), ([], ["D1"]))
 
 
+    def test_only_a_row_with_another_owner_can_be_not_applicable(self):
+        root = self.prepare(1, self.stills("raw1"))
+        data = answer(root)
+        for v in data["verdicts"]:
+            v.update(verdict="not_applicable", evidence=[], inspected_scope=[])
+        (root / "critic.json").write_text(json.dumps(data))
+        verdict, errors = self.check(1)
+        self.assertTrue(any("H1 / ada cannot be not_applicable" in e for e in errors), errors)
+        self.assertEqual(self.cli("check", "--loop", str(self.loop), "--round", "1"), 2)
+        # a row the criteria give to another owner can step aside, when the verdict names that owner
+        criteria = json.loads((self.root / "criteria.json").read_text())
+        criteria["criteria"].append({"id": "W1", "title": "Sits on slopes", "pass_rule": "Feet meet the ground on a slope.", "reference_ids": [],
+                                     "evidence": ["still"], "authoritative": "engine", "views": ["body_front"], "owner": "level-builder"})
+        (self.root / "criteria.json").write_text(json.dumps(criteria))
+        self.loop = self.root / "loop2"
+        root = self.prepare(1, self.stills("raw2"))
+        data = answer(root)
+        row = next(v for v in data["verdicts"] if v["criterion_id"] == "W1")
+        row.update(verdict="not_applicable", evidence=[], inspected_scope=[], owner="someone-else")
+        (root / "critic.json").write_text(json.dumps(data))
+        self.assertTrue(any("not_applicable names the row's owner (level-builder)" in e for e in self.check(1)[1]))
+        row["owner"] = "level-builder"
+        (root / "critic.json").write_text(json.dumps(data))
+        verdict, errors = self.check(1)
+        self.assertEqual((errors, verdict["result"]), ([], "pass"))
+
+
 if __name__ == "__main__":
     unittest.main()

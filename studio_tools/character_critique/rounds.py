@@ -265,7 +265,9 @@ def brief(manifest):
             "listed there). Rules the checker enforces:", "",
             f"- `candidate.content_digest` is `{manifest['content_digest']}` and `manifest_checked` is true once you have "
             "confirmed the sheets match this round.",
-            "- `verdict` is `pass`, `fail`, `not_judged` or `not_applicable`. A `pass` or `fail` lists the images you used "
+            "- `verdict` is `pass`, `fail`, `not_judged` or `not_applicable`. `not_applicable` is only for a row that names "
+            "another `owner` (keep that owner in the verdict); a row this round could not show is `not_judged`. "
+            "A `pass` or `fail` lists the images you used "
             "(`evidence`: the path of a sheet, a still in `raw/` or a reference of this round, plus where to look) and the "
             "views you inspected (`inspected_scope`).",
             "- A `pass` inspects every view its row names. One view can show a defect; only all of them can show there is "
@@ -380,6 +382,13 @@ def _check(loop, number, round_cap, stall_rounds):
                     _fail(errors, f"{key[0]} / {key[1]}: a pass inspects every view the row names (not listed: {', '.join(unseen)})")
         elif v["verdict"] == "not_judged" and not str(v.get("not_judged_reason") or "").strip():
             _fail(errors, f"{key[0]} / {key[1]}: not_judged needs a reason")
+        elif v["verdict"] == "not_applicable":
+            # only a row that names another owner can step aside; anything else the round could not show is not_judged
+            owner = rows[key[0]].get("owner")
+            if not isinstance(owner, str) or not owner.strip():
+                _fail(errors, f"{key[0]} / {key[1]} cannot be not_applicable: the row names no other owner (answer not_judged)")
+            elif v.get("owner") != owner:
+                _fail(errors, f"{key[0]} / {key[1]}: not_applicable names the row's owner ({owner})")
         verdicts[key] = v
     for key in sorted(planned - set(verdicts)):
         _fail(errors, f"{key[0]} / {key[1]} has no verdict")
