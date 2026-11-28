@@ -149,7 +149,12 @@ class RoundTests(unittest.TestCase):
         self.assertEqual(json.loads((root2 / "changes.json").read_text())["subjects"]["ada"]["changed"], ["candidate/ada/ada.glb"])
         # still open: the row cannot pass, and its id cannot be reused
         answer(root2, rechecks={"D1": "partly"})
-        self.assertTrue(any("cannot pass while D1" in e for e in self.check(2)[1]))
+        self.assertTrue(any("cannot be pass while D1" in e for e in self.check(2)[1]))
+        # nor can the row step aside as not applicable and let the character through with the defect open
+        data = answer(root2, rechecks={"D1": "not_met"})
+        next(v for v in data["verdicts"] if v["criterion_id"] == "H1").update(verdict="not_applicable")
+        (root2 / "critic.json").write_text(json.dumps(data))
+        self.assertTrue(any("cannot be not_applicable while D1" in e for e in self.check(2)[1]))
         answer(root2, fail={("H2", "ada"): "D1"}, rechecks={"D1": "met"})
         self.assertTrue(any("was used before" in e for e in self.check(2)[1]))
         answer(root2, rechecks={"D1": "met"})
@@ -172,17 +177,72 @@ class RoundTests(unittest.TestCase):
         root = self.prepare(1, self.stills("raw1", views=["head_front", "body_front"]))
         rows = json.loads((root / "critic.template.json").read_text())["verdicts"]
         self.assertEqual(next(r for r in rows if r["criterion_id"] == "H4")["inspected_scope"], [])
+        # a row passes only on every view it names: with two stills, no row of the starter plan can
+        answer(root)
+        self.assertTrue(any("H1 / ada cannot pass: this round has no still of" in e for e in self.check(1)[1]))
         data = answer(root)
         for v in data["verdicts"]:
-            if not v["inspected_scope"]:
-                v.update(verdict="not_judged", not_judged_reason="no view for this row this round")
+            v.update(verdict="not_judged", not_judged_reason="this round lacks views the row names")
         (root / "critic.json").write_text(json.dumps(data))
         verdict, errors = self.check(1)
-        self.assertEqual((errors, verdict["result"], verdict["subjects"]["ada"]["not_judged"]), ([], "open", ["H12", "H4"]))
-        data["verdicts"][0]["inspected_scope"] = ["head_back"]
+        self.assertEqual((errors, verdict["result"], len(verdict["subjects"]["ada"]["not_judged"])), ([], "open", 12))
+        data["verdicts"][0].update(verdict="fail", inspected_scope=["head_back"])
         (root / "critic.json").write_text(json.dumps(data))
         self.assertTrue(any("each one a still of this round" in e for e in self.check(1)[1]))
 
+    def test_a_pass_inspects_every_view_the_row_names(self):
+        root = self.prepare(1, self.stills("raw1"))
+        data = answer(root)
+        row = next(v for v in data["verdicts"] if v["criterion_id"] == "H4")
+        row["inspected_scope"] = row["inspected_scope"][:1]
+        (root / "critic.json").write_text(json.dumps(data))
+        self.assertTrue(any("H4 / ada: a pass inspects every view the row names" in e for e in self.check(1)[1]))
+
+    def test_evidence_is_an_image_of_this_round(self):
+        root = self.prepare(1, self.stills("raw1"))
+        for path in ("manifest.json", "brief.md", "candidate/ada/ada.glb", str(self.root / "card.png"), "../raw1/ada__head_front.png"):
+            data = answer(root)
+            data["verdicts"][0]["evidence"] = [{"path": path, "location": "anywhere"}]
+            (root / "critic.json").write_text(json.dumps(data))
+            self.assertTrue(any("names images in this round" in e for e in self.check(1)[1]), path)
+        data = answer(root)
+        data["verdicts"][0]["evidence"] = [{"path": "raw/ada__head_front.png", "location": "the fringe"}]
+        (root / "critic.json").write_text(json.dumps(data))
+        self.assertEqual(self.check(1)[1], [])
+
+    def test_a_failed_check_withdraws_the_saved_verdict(self):
+        root = self.prepare(1, self.stills("raw1"))
+        answer(root)
+        self.assertEqual(self.check(1)[1], [])
+        self.assertTrue((root / "verdict.json").is_file())
+        Image.new("RGB", (60, 80), (1, 2, 3)).save(root / "raw" / "ada__head_back.png")
+        self.assertEqual(self.cli("check", "--loop", str(self.loop), "--round", "1"), 2)
+        self.assertFalse((root / "verdict.json").exists())
+        self.assertEqual(rounds.status(self.loop)["rounds"], [])
+        with self.assertRaisesRegex(StudioError, "no checked verdict"):
+            self.prepare(2, self.stills("raw2"))
+
+    def test_a_malformed_answer_is_invalid_not_a_crash(self):
+        root = self.prepare(1, self.stills("raw1"))
+        good = answer(root)
+        for change in ({"verdicts": None}, {"verdicts": ["pass"]}, {"defects": {"D1": "x"}}, {"rechecks": [3]}, {"candidate": None},
+                       {"verdicts": [{"criterion_id": ["H1"], "subject": "ada", "verdict": "pass"}]},
+                       {"verdicts": [{**good["verdicts"][0], "inspected_scope": [["head_front"]]}]},
+                       {"verdicts": [{**good["verdicts"][0], "evidence": "sheets"}]},
+                       {"defects": [{"defect_id": 1, "criterion_id": "H1", "subject": "ada"}]}):
+            (root / "critic.json").write_text(json.dumps({**good, **change}))
+            verdict, errors = self.check(1)
+            self.assertEqual(verdict["result"], "invalid", change)
+            self.assertTrue(errors)
+            self.assertEqual(self.cli("check", "--loop", str(self.loop), "--round", "1"), 2)
+
+    def test_two_candidate_files_of_one_name_are_refused(self):
+        for folder in ("body", "head"):
+            (self.root / folder).mkdir()
+            (self.root / folder / "model.glb").write_bytes(folder.encode())
+        (self.root / "subjects.json").write_text(json.dumps({"ada": {"intent": "A scout.", "references": {}, "candidate": ["body/model.glb", "head/model.glb"]}}))
+        with self.assertRaisesRegex(StudioError, "two candidate files are named model.glb"):
+            rounds.load_subjects(self.root / "subjects.json")
 
 if __name__ == "__main__":
     unittest.main()

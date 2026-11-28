@@ -62,6 +62,10 @@ def load_subjects(path):
         for p in [*out[name]["references"].values(), *out[name]["candidate"]]:
             if not p.is_file():
                 raise StudioError(f"Subject {name}: no file {p.name}")
+        names = [p.name for p in out[name]["candidate"]]
+        twice = sorted({n for n in names if names.count(n) > 1})
+        if twice:      # the snapshot keeps each file under its own name; two of one name would overwrite each other
+            raise StudioError(f"Subject {name}: two candidate files are named {twice[0]}; rename one so both are kept")
     return out
 
 
@@ -244,7 +248,7 @@ def brief(manifest):
     if manifest["open_defects_in"]:
         out += ["## Defects open from the last round", "",
                 "Recheck each one on this round's images (the `_recheck` sheets put last round beside this one). "
-                "`met` closes it, `partly` and `not_met` keep it open, and the row it belongs to then cannot pass.", ""]
+                "`met` closes it, `partly` and `not_met` keep it open, and the row it belongs to is then a `fail`.", ""]
         for d in manifest["open_defects_in"]:
             out.append(f"- `{d['defect_id']}` ({d['criterion_id']}, {d['subject']}): {d['observed_defect']} Wanted: {d['requested_outcome']}")
         out.append("")
@@ -254,7 +258,10 @@ def brief(manifest):
             f"- `candidate.content_digest` is `{manifest['content_digest']}` and `manifest_checked` is true once you have "
             "confirmed the sheets match this round.",
             "- `verdict` is `pass`, `fail`, `not_judged` or `not_applicable`. A `pass` or `fail` lists the images you used "
-            "(`evidence`: path in this folder plus where to look) and the views you inspected (`inspected_scope`).",
+            "(`evidence`: the path of a sheet, a still in `raw/` or a reference of this round, plus where to look) and the "
+            "views you inspected (`inspected_scope`).",
+            "- A `pass` inspects every view its row names. One view can show a defect; only all of them can show there is "
+            "none. If this round has no still of one of them, the row is `not_judged`.",
             f"- Every `fail` has at least one entry in `defects` with what you saw and what it should be instead. New defect "
             f"ids start at `D{manifest['next_defect_number']}`; never reuse an id.",
             "- Every open defect listed above has an entry in `rechecks`.",
@@ -267,7 +274,32 @@ def _fail(errors, text):
 
 
 def check(loop, number, round_cap=10, stall_rounds=None):
-    """Validate round<number>/critic.json against its manifest; write verdict.json. Returns (verdict, errors)."""
+    """Validate round<number>/critic.json against its manifest; write verdict.json. Returns (verdict, errors).
+    A check that finds the round invalid, or cannot run, removes any verdict.json an earlier check wrote: `status` and
+    the next `prepare` trust that file, and a round that no longer checks must not be one they build on."""
+    saved = round_dir(loop, number) / "verdict.json"
+    try:
+        verdict, errors = _check(loop, number, round_cap, stall_rounds)
+    except Exception:
+        saved.unlink(missing_ok=True)
+        raise
+    if errors:
+        saved.unlink(missing_ok=True)
+    return verdict, errors
+
+
+def _list_of_records(critic, key, errors):
+    """critic[key] as a list of objects; anything else is reported and left out."""
+    value = critic.get(key, [])
+    if not isinstance(value, list):
+        _fail(errors, f"critic.json: {key} must be a list")
+        return []
+    if not all(isinstance(item, dict) for item in value):
+        _fail(errors, f"critic.json: every entry of {key} must be an object")
+    return [item for item in value if isinstance(item, dict)]
+
+
+def _check(loop, number, round_cap, stall_rounds):
     root = round_dir(loop, number)
     manifest = read_json(root / "manifest.json")
     errors = []
@@ -286,32 +318,51 @@ def check(loop, number, round_cap=10, stall_rounds=None):
     who = str(critic.get("critic", "")).strip()
     if not who or who.startswith("<") or who == manifest["builder"]:
         _fail(errors, "critic must be named and must not be the builder")
-    if critic.get("candidate", {}).get("content_digest") != manifest["content_digest"] or critic.get("manifest_checked") is not True:
+    candidate = critic.get("candidate")
+    if not isinstance(candidate, dict) or candidate.get("content_digest") != manifest["content_digest"] or critic.get("manifest_checked") is not True:
         _fail(errors, "critic.json does not confirm this round's manifest digest (manifest_checked true, candidate.content_digest)")
     rows = {row["id"]: row for row in manifest["criteria"]}
     planned = {(row_id, name) for name in manifest["subjects"] for row_id in rows}
 
+    # Evidence is an image of this round as the manifest lists it (a still, a sheet, a reference): a file that merely
+    # exists, here or anywhere else, is not something the critic was shown.
+    shown = {e["path"] for e in files if not e["path"].startswith("candidate/")}
+
     def evidence_ok(items):
-        paths = [i.get("path") if isinstance(i, dict) else i for i in items or []]
-        return bool(paths) and all(isinstance(p, str) and ".." not in p and (root / p).is_file() for p in paths)
+        if not isinstance(items, list) or not items:
+            return False
+        paths = [i.get("path") if isinstance(i, dict) else i for i in items]
+        return all(isinstance(p, str) and p in shown for p in paths)
 
     verdicts = {}
-    for v in critic.get("verdicts", []):
+    for v in _list_of_records(critic, "verdicts", errors):
         key = (v.get("criterion_id"), v.get("subject"))
+        if not all(isinstance(k, str) for k in key):
+            _fail(errors, "a verdict needs criterion_id and subject as text")
+            continue
         if key not in planned:
             _fail(errors, f"verdict for {key[0]} / {key[1]} is not a planned row (only declared criteria can be judged)")
             continue
         if key in verdicts:
             _fail(errors, f"{key[0]} / {key[1]} has two verdicts")
-        if v.get("verdict") not in VERDICTS:
+        if not isinstance(v.get("verdict"), str) or v["verdict"] not in VERDICTS:
             _fail(errors, f"{key[0]} / {key[1]}: verdict must be one of {', '.join(VERDICTS)}")
             continue
         if v["verdict"] in ("pass", "fail"):
             if not evidence_ok(v.get("evidence")) or not all(isinstance(e, dict) and str(e.get("location", "")).strip() for e in v["evidence"]):
                 _fail(errors, f"{key[0]} / {key[1]}: a {v['verdict']} names images in this round and where to look in each")
             scope = v.get("inspected_scope")
-            if not isinstance(scope, list) or not scope or not set(scope) <= set(manifest["subjects"][key[1]]["raw"]):
+            captured = manifest["subjects"][key[1]]["raw"]
+            if not isinstance(scope, list) or not scope or not all(isinstance(x, str) for x in scope) or not set(scope) <= set(captured):
                 _fail(errors, f"{key[0]} / {key[1]}: a {v['verdict']} lists the views inspected, each one a still of this round")
+            elif v["verdict"] == "pass":
+                # one view can show a defect, but only every view the row names can show there is none
+                lacking = [x for x in rows[key[0]]["views"] if x not in captured]
+                unseen = [x for x in rows[key[0]]["views"] if x in captured and x not in scope]
+                if lacking:
+                    _fail(errors, f"{key[0]} / {key[1]} cannot pass: this round has no still of {', '.join(lacking)} (answer not_judged)")
+                elif unseen:
+                    _fail(errors, f"{key[0]} / {key[1]}: a pass inspects every view the row names (not listed: {', '.join(unseen)})")
         elif v["verdict"] == "not_judged" and not str(v.get("not_judged_reason") or "").strip():
             _fail(errors, f"{key[0]} / {key[1]}: not_judged needs a reason")
         verdicts[key] = v
@@ -319,7 +370,12 @@ def check(loop, number, round_cap=10, stall_rounds=None):
         _fail(errors, f"{key[0]} / {key[1]} has no verdict")
     carried = {d["defect_id"]: d for d in manifest["open_defects_in"]}
     open_defects, closed = [], []
-    rechecks = {r.get("defect_id"): r for r in critic.get("rechecks", [])}
+    rechecks = {}
+    for r in _list_of_records(critic, "rechecks", errors):
+        if not isinstance(r.get("defect_id"), str):
+            _fail(errors, "a recheck needs its defect_id as text")
+        else:
+            rechecks[r["defect_id"]] = r
     for defect_id, d in carried.items():
         r = rechecks.get(defect_id)
         if not r or r.get("verdict") not in RECHECKS or r.get("status") != "performed" or not evidence_ok(r.get("evidence")):
@@ -329,16 +385,17 @@ def check(loop, number, round_cap=10, stall_rounds=None):
             closed.append(defect_id)
         else:
             open_defects.append({**d, "last_recheck": r["verdict"], "observation": r.get("observation", "")})
-            if verdicts.get((d["criterion_id"], d["subject"]), {}).get("verdict") == "pass":
-                _fail(errors, f"{d['criterion_id']} / {d['subject']} cannot pass while {defect_id} is {r['verdict']}")
+            row_verdict = verdicts.get((d["criterion_id"], d["subject"]), {}).get("verdict")
+            if row_verdict in ("pass", "not_applicable"):     # either would let the character through with the defect open
+                _fail(errors, f"{d['criterion_id']} / {d['subject']} cannot be {row_verdict} while {defect_id} is {r['verdict']}")
     for defect_id in set(rechecks) - set(carried):
         _fail(errors, f"recheck names {defect_id}, which was not open")
     highest = manifest["next_defect_number"] - 1
     with_defect = set()
-    for d in critic.get("defects", []):
+    for d in _list_of_records(critic, "defects", errors):
         key = (d.get("criterion_id"), d.get("subject"))
-        found = re.fullmatch(r"D(\d+)", str(d.get("defect_id", "")))
-        if key not in planned or not found:
+        found = re.fullmatch(r"D(\d+)", d["defect_id"]) if isinstance(d.get("defect_id"), str) else None
+        if not all(isinstance(k, str) for k in key) or key not in planned or not found:
             _fail(errors, f"defect {d.get('defect_id')}: needs an id D<number> and a planned row")
             continue
         if int(found.group(1)) < manifest["next_defect_number"] or d["defect_id"] in {x["defect_id"] for x in open_defects}:
@@ -359,7 +416,8 @@ def check(loop, number, round_cap=10, stall_rounds=None):
     subjects = {}
     for name in manifest["subjects"]:
         mine = {row_id: verdicts.get((row_id, name), {}).get("verdict", "missing") for row_id in rows}
-        subjects[name] = {"result": "pass" if all(x in ("pass", "not_applicable") for x in mine.values()) else "open",
+        has_open = any(d["subject"] == name for d in open_defects)
+        subjects[name] = {"result": "pass" if not has_open and all(x in ("pass", "not_applicable") for x in mine.values()) else "open",
                           "failing": sorted(k for k, x in mine.items() if x == "fail"),
                           "not_judged": sorted(k for k, x in mine.items() if x in ("not_judged", "missing")),
                           "structural_open": sorted(k for k, x in mine.items() if x == "fail" and rows[k].get("structural"))}
