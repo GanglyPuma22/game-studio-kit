@@ -50,7 +50,7 @@ Reword the rules for the game's style and add its own rows. Keep each rule somet
 
 ### Subjects
 
-`subjects.json` maps each character to what it is meant to be and what is being judged. Paths are relative to the file.
+`subjects.json` maps each character to what it is meant to be and what is being judged. Paths are relative to the file. A reference id is one plain name (it becomes part of a file name in the round).
 
 ```json
 {
@@ -76,8 +76,9 @@ The intent text carries what the concept image cannot: decisions made after it w
 - The critic is named and is not the builder.
 - Every row has one verdict per character, and only declared rows are judged.
 - A `pass` or `fail` names images in the round, where to look in each, and the views inspected, each of which was captured. An image in the round is one the manifest lists as shown to the critic (a still, a sheet, a reference): a file that only exists there, such as the manifest or a candidate model, is not evidence, and neither is a path outside the round.
+- A `pass` is on evidence from the renderer the row names as authoritative (`environment`: `native` for an `engine` row). Evidence from another renderer can open a defect, never close a row.
 - A `pass` inspects every view its row names. One view can show a defect; only all of them can show there is none. A row with a view that was not captured can fail on what was captured, and otherwise is `not_judged`, which leaves the round open.
-- Every `fail` has a defect that says what was seen and what is wanted. Every defect open from the last round has a recheck; `partly` and `not_met` keep it open, its row can then be neither `pass` nor `not_applicable`, and its character stays open. Defect ids are never reused.
+- Every `fail` has a defect that says what was seen and what is wanted. Every defect open from the last round has a recheck; `partly` and `not_met` keep it open, its row can then be neither `pass` nor `not_applicable`, and its character stays open. A recheck closes a defect only when it names this round's candidate (`candidate_id` and `content_digest`, as the template gives them). Defect ids are never reused.
 - An answer that is not shaped like the template (a list that is not a list, an entry that is not an object) is an invalid answer, exit 2, not a crash.
 
 It writes `verdict.json`: per character `pass` or `open` with the failing, not-judged and structural rows, the open and closed defects, and `stop` when the round cap or the stall limit says the best round goes to the owner. A character passes when every row is `pass` or `not_applicable` and none of its defects is open. A check that finds the round invalid removes any `verdict.json` an earlier check of that round wrote, so `status` and the next `prepare` never build on a round that no longer checks. The owner's verdict still outranks the critic's (critic loop, rule 10): a pass here means the round is worth the owner's time, not that the character is accepted.

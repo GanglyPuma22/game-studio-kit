@@ -9,6 +9,8 @@ from . import sheets
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 VERDICTS = ("pass", "fail", "not_judged", "not_applicable")
 RECHECKS = ("met", "partly", "not_met")
+# which declared environments close a row, by its `authoritative` (critic loop: engine = native, lab = lab or blender)
+ENVIRONMENTS = {"engine": ("native",), "lab": ("lab", "blender"), "either": ("native", "lab", "blender")}
 ROW_KEYS = {"id", "title", "pass_rule", "reference_ids", "evidence", "authoritative", "views", "structural", "metric", "owner"}
 STILL_KINDS = {"still", "orbit", "in_game"}
 
@@ -57,6 +59,12 @@ def load_subjects(path):
         files = entry.get("candidate", [])
         if not isinstance(intent, str) or not isinstance(refs, dict) or not isinstance(files, list) or not files:
             raise StudioError(f"Subject {name}: intent is text, references a map of id to image, candidate a list of files")
+        # a reference id becomes part of a file name in the round: one plain name, never a path
+        for ref_id, src in refs.items():
+            if not isinstance(ref_id, str) or not NAME.match(ref_id) or "__" in ref_id or not isinstance(src, str):
+                raise StudioError(f"Subject {name}: reference id {ref_id!r} is lower-case letters, digits, '-' and single '_', and names an image file")
+        if not all(isinstance(f, str) for f in files):
+            raise StudioError(f"Subject {name}: candidate is a list of file paths")
         out[name] = {"intent": intent.strip(), "references": {k: (base / v).resolve() for k, v in refs.items()},
                      "candidate": [(base / f).resolve() for f in files]}
         for p in [*out[name]["references"].values(), *out[name]["candidate"]]:
@@ -264,7 +272,10 @@ def brief(manifest):
             "none. If this round has no still of one of them, the row is `not_judged`.",
             f"- Every `fail` has at least one entry in `defects` with what you saw and what it should be instead. New defect "
             f"ids start at `D{manifest['next_defect_number']}`; never reuse an id.",
-            "- Every open defect listed above has an entry in `rechecks`.",
+            "- Every open defect listed above has an entry in `rechecks`, with this round's `candidate_id` and "
+            "`content_digest` as the template gives them: a recheck closes a defect only for the candidate it looked at.",
+            "- `environment` says what your evidence is: `native` for these in-engine stills. A row closed by the engine "
+            "cannot pass on `lab` evidence.",
             "- `overall`: `show_owner` when every row passes for every character, otherwise `continue`.", ""]
     return "\n".join(out)
 
@@ -355,6 +366,10 @@ def _check(loop, number, round_cap, stall_rounds):
             captured = manifest["subjects"][key[1]]["raw"]
             if not isinstance(scope, list) or not scope or not all(isinstance(x, str) for x in scope) or not set(scope) <= set(captured):
                 _fail(errors, f"{key[0]} / {key[1]}: a {v['verdict']} lists the views inspected, each one a still of this round")
+            elif v["verdict"] == "pass" and v.get("environment") not in ENVIRONMENTS[rows[key[0]].get("authoritative", "either")]:
+                # evidence from another renderer can open a defect, never close a row
+                wanted = " or ".join(ENVIRONMENTS[rows[key[0]].get("authoritative", "either")])
+                _fail(errors, f"{key[0]} / {key[1]} cannot pass on {v.get('environment')!r} evidence: the row is closed by {wanted} (environment)")
             elif v["verdict"] == "pass":
                 # one view can show a defect, but only every view the row names can show there is none
                 lacking = [x for x in rows[key[0]]["views"] if x not in captured]
@@ -380,6 +395,10 @@ def _check(loop, number, round_cap, stall_rounds):
         r = rechecks.get(defect_id)
         if not r or r.get("verdict") not in RECHECKS or r.get("status") != "performed" or not evidence_ok(r.get("evidence")):
             _fail(errors, f"open defect {defect_id} needs a performed recheck (met, partly or not_met) with this round's images")
+            open_defects.append(d)
+        elif r["verdict"] == "met" and (r.get("candidate_id") != f"round{manifest['round']}" or r.get("content_digest") != manifest["content_digest"]):
+            # a closure carried over from another candidate says nothing about this one
+            _fail(errors, f"recheck of {defect_id} is not of this round's candidate (candidate_id round{manifest['round']}, this round's content_digest)")
             open_defects.append(d)
         elif r["verdict"] == "met":
             closed.append(defect_id)

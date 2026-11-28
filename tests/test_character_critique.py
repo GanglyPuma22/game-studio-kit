@@ -244,5 +244,49 @@ class RoundTests(unittest.TestCase):
         with self.assertRaisesRegex(StudioError, "two candidate files are named model.glb"):
             rounds.load_subjects(self.root / "subjects.json")
 
+    def test_a_reference_id_is_a_plain_name(self):
+        outside = self.root / "outside.png"
+        for ref_id in ("x/../../../outside", "../outside", "a__b", "Concept", ""):
+            (self.root / "subjects.json").write_text(json.dumps({"ada": {"intent": "A scout.", "references": {ref_id: "card.png"}, "candidate": ["ada.glb"]}}))
+            with self.assertRaisesRegex(StudioError, "reference id"):
+                rounds.load_subjects(self.root / "subjects.json")
+        self.assertFalse(outside.exists())
+
+    def test_a_pass_needs_evidence_from_the_renderer_that_closes_the_row(self):
+        root = self.prepare(1, self.stills("raw1"))
+        data = answer(root)
+        row = next(v for v in data["verdicts"] if v["criterion_id"] == "H1")     # closed by the engine
+        row["environment"] = "lab"
+        (root / "critic.json").write_text(json.dumps(data))
+        verdict, errors = self.check(1)
+        self.assertTrue(any("H1 / ada cannot pass on 'lab' evidence" in e for e in errors), errors)
+        self.assertEqual(self.cli("check", "--loop", str(self.loop), "--round", "1"), 2)
+        # lab evidence can still open a defect on that row, and close a row either renderer closes
+        data = answer(root, fail={("H1", "ada"): "D1"})
+        next(v for v in data["verdicts"] if v["criterion_id"] == "H1")["environment"] = "lab"
+        next(v for v in data["verdicts"] if v["criterion_id"] == "H11")["environment"] = "lab"
+        (root / "critic.json").write_text(json.dumps(data))
+        verdict, errors = self.check(1)
+        self.assertEqual((errors, verdict["result"]), ([], "open"))
+
+    def test_a_recheck_closes_a_defect_only_for_this_rounds_candidate(self):
+        root = self.prepare(1, self.stills("raw1"))
+        answer(root, fail={("H1", "ada"): "D1"})
+        self.check(1)
+        (self.root / "ada.glb").write_bytes(b"glb two")
+        root2 = self.prepare(2, self.stills("raw2", (120, 120, 120)))
+        old = json.loads((root / "manifest.json").read_text())["content_digest"]
+        for stale in ({"candidate_id": "round1", "content_digest": old}, {"content_digest": old}, {"candidate_id": "round1"}):
+            data = answer(root2, rechecks={"D1": "met"})
+            data["rechecks"][0].update(stale)
+            (root2 / "critic.json").write_text(json.dumps(data))
+            verdict, errors = self.check(2)
+            self.assertTrue(any("recheck of D1 is not of this round's candidate" in e for e in errors), errors)
+            self.assertFalse((root2 / "verdict.json").exists())
+        answer(root2, rechecks={"D1": "met"})
+        verdict, errors = self.check(2)
+        self.assertEqual((errors, verdict["closed_defects"]), ([], ["D1"]))
+
+
 if __name__ == "__main__":
     unittest.main()
