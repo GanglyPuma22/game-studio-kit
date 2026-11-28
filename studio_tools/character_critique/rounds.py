@@ -93,6 +93,21 @@ def _row_views(row, captured):
     return [v for v in row["views"] if v in captured]
 
 
+def _unseen(row, record, scope):
+    """Why this inspected scope cannot show a row's defect is gone ("" when it can): every view the row names is a
+    still of the round and was inspected."""
+    if row is None or record is None:
+        return ""
+    captured = record["raw"]
+    if not isinstance(scope, list) or not all(isinstance(x, str) for x in scope) or not set(scope) <= set(captured):
+        return "inspected_scope lists the views inspected, each one a still of this round"
+    lacking = [x for x in row["views"] if x not in captured]
+    if lacking:
+        return f"this round has no still of {', '.join(lacking)} (answer partly or not_met)"
+    unseen = [x for x in row["views"] if x not in scope]
+    return f"inspected_scope leaves out {', '.join(unseen)}, which its row names" if unseen else ""
+
+
 def prepare(loop, number, subjects, raw, criteria, views, builder, build, capture_tool="", flags=None, lighting_note=""):
     """Snapshot the candidate files and stills into <loop>/round<number>/, build its sheets, manifest and brief."""
     loop, raw = Path(loop), Path(raw)
@@ -186,6 +201,12 @@ def prepare(loop, number, subjects, raw, criteria, views, builder, build, captur
     return root
 
 
+def _recheck_views(manifest, defect):
+    row = next((r for r in manifest["criteria"] if r["id"] == defect["criterion_id"]), None)
+    record = manifest["subjects"].get(defect["subject"])
+    return _row_views(row, record["raw"]) if row and record else []
+
+
 def template(manifest):
     rows = []
     for name, record in manifest["subjects"].items():
@@ -203,7 +224,7 @@ def template(manifest):
                          "evidence": ["sheets/<file>.jpg"]}],
             "rechecks": [{"defect_id": d["defect_id"], "observer": "<your name or model>", "status": "performed", "verdict": "not_met",
                           "candidate_id": f"round{manifest['round']}", "content_digest": manifest["content_digest"],
-                          "evidence": ["sheets/<file>.jpg"], "inspected_scope": [], "unknowns": [], "observation": ""}
+                          "evidence": ["sheets/<file>.jpg"], "inspected_scope": _recheck_views(manifest, d), "unknowns": [], "observation": ""}
                          for d in manifest["open_defects_in"]],
             "notes_for_owner": [], "could_not_judge": [], "overall": "continue"}
 
@@ -275,7 +296,9 @@ def brief(manifest):
             f"- Every `fail` has at least one entry in `defects` with what you saw and what it should be instead. New defect "
             f"ids start at `D{manifest['next_defect_number']}`; never reuse an id.",
             "- Every open defect listed above has an entry in `rechecks`, with this round's `candidate_id` and "
-            "`content_digest` as the template gives them: a recheck closes a defect only for the candidate it looked at.",
+            "`content_digest` as the template gives them: a recheck closes a defect only for the candidate it looked at. "
+            "`met` inspects every view the defect's row names (`inspected_scope`); if this round has no still of one of "
+            "them, the defect stays `partly` or `not_met`.",
             "- `environment` says what your evidence is: `native` for these in-engine stills. A row closed by the engine "
             "cannot pass on `lab` evidence.",
             "- `overall`: `show_owner` when every row passes for every character, otherwise `continue`.", ""]
@@ -408,6 +431,10 @@ def _check(loop, number, round_cap, stall_rounds):
         elif r["verdict"] == "met" and (r.get("candidate_id") != f"round{manifest['round']}" or r.get("content_digest") != manifest["content_digest"]):
             # a closure carried over from another candidate says nothing about this one
             _fail(errors, f"recheck of {defect_id} is not of this round's candidate (candidate_id round{manifest['round']}, this round's content_digest)")
+            open_defects.append(d)
+        elif r["verdict"] == "met" and _unseen(rows.get(d["criterion_id"]), manifest["subjects"].get(d["subject"]), r.get("inspected_scope")):
+            # as for a pass: one view can show the defect, only every view of its row can show it is gone
+            _fail(errors, f"recheck of {defect_id} cannot be met: " + _unseen(rows.get(d["criterion_id"]), manifest["subjects"].get(d["subject"]), r.get("inspected_scope")))
             open_defects.append(d)
         elif r["verdict"] == "met":
             closed.append(defect_id)

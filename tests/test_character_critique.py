@@ -315,5 +315,40 @@ class RoundTests(unittest.TestCase):
         self.assertEqual((errors, verdict["result"]), ([], "pass"))
 
 
+    def test_a_defect_is_closed_only_from_every_view_of_its_row(self):
+        root = self.prepare(1, self.stills("raw1"))
+        answer(root, fail={("H1", "ada"): "D1"})
+        self.check(1)
+        # a later round without the back of the head cannot show the hair there is mended
+        (self.root / "ada.glb").write_bytes(b"glb two")
+        root2 = self.prepare(2, self.stills("raw2", (120, 120, 120), views=["head_front"]))
+        data = answer(root2, rechecks={"D1": "met"})
+        for v in data["verdicts"]:
+            v.update(verdict="not_judged", not_judged_reason="the round has one view")
+        data["rechecks"][0]["inspected_scope"] = []
+        (root2 / "critic.json").write_text(json.dumps(data))
+        verdict, errors = self.check(2)
+        self.assertTrue(any("recheck of D1 cannot be met: this round has no still of" in e for e in errors), errors)
+        data["rechecks"][0].update(verdict="not_met")
+        (root2 / "critic.json").write_text(json.dumps(data))
+        verdict, errors = self.check(2)
+        self.assertEqual((errors, [d["defect_id"] for d in verdict["open_defects"]], verdict["closed_defects"]), ([], ["D1"], []))
+        # with every view captured, the recheck still has to have looked at each of them
+        self.loop = self.root / "loop2"
+        root = self.prepare(1, self.stills("raw3"))
+        answer(root, fail={("H1", "ada"): "D1"})
+        self.check(1)
+        (self.root / "ada.glb").write_bytes(b"glb three")
+        root2 = self.prepare(2, self.stills("raw4", (120, 120, 120)))
+        data = answer(root2, rechecks={"D1": "met"})
+        self.assertIn("head_back", data["rechecks"][0]["inspected_scope"])       # the template lists the row's views
+        data["rechecks"][0]["inspected_scope"] = ["head_front"]
+        (root2 / "critic.json").write_text(json.dumps(data))
+        self.assertTrue(any("recheck of D1 cannot be met: inspected_scope leaves out" in e for e in self.check(2)[1]))
+        answer(root2, rechecks={"D1": "met"})
+        verdict, errors = self.check(2)
+        self.assertEqual((errors, verdict["closed_defects"]), ([], ["D1"]))
+
+
 if __name__ == "__main__":
     unittest.main()
