@@ -350,5 +350,28 @@ class RoundTests(unittest.TestCase):
         self.assertEqual((errors, verdict["closed_defects"]), ([], ["D1"]))
 
 
+    def test_a_row_judged_against_a_reference_needs_the_reference(self):
+        (self.root / "subjects.json").write_text(json.dumps({"ada": {"intent": "", "references": {}, "candidate": ["ada.glb"]}}))
+        root = self.prepare(1, self.stills("raw1"))
+        answer(root)
+        verdict, errors = self.check(1)
+        self.assertTrue(any("H11 / ada cannot pass: this round gives ada no concept or intent" in e for e in errors), errors)
+        self.assertTrue(any("H3 / ada cannot pass: this round gives ada no concept" in e for e in errors), errors)
+        self.assertFalse(any(e.startswith("H1 /") for e in errors), errors)
+        data = answer(root)
+        for v in data["verdicts"]:
+            if v["criterion_id"] in ("H3", "H6", "H10", "H11"):
+                v.update(verdict="not_judged", not_judged_reason="no concept image or intent was given")
+        (root / "critic.json").write_text(json.dumps(data))
+        verdict, errors = self.check(1)
+        self.assertEqual((errors, verdict["result"], verdict["subjects"]["ada"]["not_judged"]), ([], "open", ["H10", "H11", "H3", "H6"]))
+
+    def test_a_stall_limit_of_zero_is_a_limit(self):
+        root = self.prepare(1, self.stills("raw1"))
+        answer(root, fail={("H1", "ada"): "D1"})
+        self.assertIsNone(self.check(1)[0]["stop"])
+        self.assertIn("stall limit 0", self.check(1, stall_rounds=0)[0]["stop"])
+
+
 if __name__ == "__main__":
     unittest.main()

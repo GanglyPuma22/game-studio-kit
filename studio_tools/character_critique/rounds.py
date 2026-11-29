@@ -93,6 +93,12 @@ def _row_views(row, captured):
     return [v for v in row["views"] if v in captured]
 
 
+def _no_reference(row, record):
+    """The references a row is judged against that this character does not have (`intent` is its written intent)."""
+    return [r for r in row.get("reference_ids") or []
+            if (not record.get("intent", "").strip() if r == "intent" else r not in record["references"])]
+
+
 def _unseen(row, record, scope):
     """Why this inspected scope cannot show a row's defect is gone ("" when it can): every view the row names is a
     still of the round and was inspected."""
@@ -253,7 +259,7 @@ def brief(manifest):
     out += [f"Build under review: {manifest['build']}. Manifest digest: `{manifest['content_digest']}`.", "",
             "## The characters", ""]
     for name, record in manifest["subjects"].items():
-        out += [f"### {name}", "", record["intent"] or "(no written intent given: judge H-rows that need it as not_judged and say so)", "",
+        out += [f"### {name}", "", record["intent"] or "(no written intent given: a row judged against the intent is not_judged; say so)", "",
                 "References: " + (", ".join(f"`{e['path']}` ({ref_id})" for ref_id, e in record["references"].items()) or "none"), ""]
     out += ["## The rows", "",
             "Give every row a verdict for every character. A row fails only when you can point at the defect: name the image "
@@ -293,6 +299,8 @@ def brief(manifest):
             "views you inspected (`inspected_scope`).",
             "- A `pass` inspects every view its row names. One view can show a defect; only all of them can show there is "
             "none. If this round has no still of one of them, the row is `not_judged`.",
+            "- A row that names a reference (`Judge against: concept, intent`) can pass only for a character that has it. "
+            "Where the concept image or the written intent is missing, the row is `not_judged`.",
             f"- Every `fail` has at least one entry in `defects` with what you saw and what it should be instead. New defect "
             f"ids start at `D{manifest['next_defect_number']}`; never reuse an id.",
             "- Every open defect listed above has an entry in `rechecks`, with this round's `candidate_id` and "
@@ -395,6 +403,10 @@ def _check(loop, number, round_cap, stall_rounds):
                 # evidence from another renderer can open a defect, never close a row
                 wanted = " or ".join(ENVIRONMENTS[rows[key[0]].get("authoritative", "either")])
                 _fail(errors, f"{key[0]} / {key[1]} cannot pass on {v.get('environment')!r} evidence: the row is closed by {wanted} (environment)")
+            elif v["verdict"] == "pass" and _no_reference(rows[key[0]], manifest["subjects"][key[1]]):
+                # a row judged against the concept or the intent cannot be passed for a character that has none
+                _fail(errors, f"{key[0]} / {key[1]} cannot pass: this round gives {key[1]} no "
+                              f"{' or '.join(_no_reference(rows[key[0]], manifest['subjects'][key[1]]))} to judge against (answer not_judged)")
             elif v["verdict"] == "pass":
                 # one view can show a defect, but only every view the row names can show there is none
                 lacking = [x for x in rows[key[0]]["views"] if x not in captured]
@@ -483,7 +495,7 @@ def _check(loop, number, round_cap, stall_rounds):
         if path.is_file():
             history.append(read_json(path).get("failing_rows", []))
     stalled = 0
-    if stall_rounds and len(failing) == 1:
+    if stall_rounds is not None and len(failing) == 1:      # unset is no limit; 0 is no further round for the last row
         stalled = 1
         for past in reversed(history):
             if past == [list(failing[0])]:
@@ -494,7 +506,7 @@ def _check(loop, number, round_cap, stall_rounds):
     stop = None
     if result == "open" and number >= round_cap:
         stop = f"round cap {round_cap} reached: show the owner the best round with the failing rows named"
-    elif result == "open" and stall_rounds and stalled > stall_rounds:
+    elif result == "open" and stall_rounds is not None and stalled > stall_rounds:
         stop = f"one row has failed for {stalled} rounds (stall limit {stall_rounds}): show the owner the best round"
     verdict = {"schema_version": 1, "kind": "character-critique-verdict", "round": number, "critic": who, "result": result, "errors": errors,
                "subjects": subjects, "failing_rows": [list(k) for k in failing], "open_defects": open_defects, "closed_defects": closed,
