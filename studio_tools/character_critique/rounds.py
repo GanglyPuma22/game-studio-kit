@@ -9,6 +9,7 @@ from . import sheets
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 VERDICTS = ("pass", "fail", "not_judged", "not_applicable")
 RECHECKS = ("met", "partly", "not_met")
+STILL_EVIDENCE = {"still", "in_game"}     # the kinds of evidence a round of stills is (in_game: a still from the game)
 # which declared environments close a row, by its `authoritative` (critic loop: engine = native, lab = lab or blender)
 ENVIRONMENTS = {"engine": ("native",), "lab": ("lab", "blender"), "either": ("native", "lab", "blender")}
 ROW_KEYS = {"id", "title", "pass_rule", "reference_ids", "evidence", "authoritative", "views", "structural", "metric", "owner"}
@@ -34,6 +35,11 @@ def load_criteria(path):
             raise StudioError(f"Criteria row {row['id']} needs the views that can judge it")
         if row.get("authoritative", "either") not in ("engine", "lab", "either"):
             raise StudioError(f"Criteria row {row['id']}: authoritative is engine, lab or either")
+        kinds = row.get("evidence", ["still"])
+        if not isinstance(kinds, list) or not set(kinds) & STILL_EVIDENCE:
+            # these rounds hold stills and nothing else: a row that needs a clip or a measurement cannot be closed here
+            raise StudioError(f"Criteria row {row['id']}: a character critique round judges stills, and this row's evidence "
+                              f"is {kinds!r}. Judge it in a round that makes that evidence (critic loop), or add 'still'.")
     return rows
 
 
@@ -99,11 +105,15 @@ def _no_reference(row, record):
             if (not record.get("intent", "").strip() if r == "intent" else r not in record["references"])]
 
 
-def _unseen(row, record, scope):
-    """Why a recheck cannot show a row's defect is gone ("" when it can): the character has the references the row is
-    judged against, and every view the row names is a still of the round and was inspected."""
+def _unseen(row, record, scope, environment):
+    """Why a recheck cannot show a row's defect is gone ("" when it can): the row and the character are in the round,
+    the evidence is from a renderer that closes the row, the character has the references the row is judged against,
+    and every view the row names is a still of the round and was inspected."""
     if row is None or record is None:
-        return ""
+        return "its row or its character is not in this round (answer partly or not_met)"
+    closes = ENVIRONMENTS[row.get("authoritative", "either")]
+    if environment not in closes:
+        return f"{environment!r} evidence does not close its row, which is closed by {' or '.join(closes)} (environment)"
     missing = _no_reference(row, record)
     if missing:
         return f"this round gives no {' or '.join(missing)} to judge against (answer partly or not_met)"
@@ -127,6 +137,10 @@ def prepare(loop, number, subjects, raw, criteria, views, builder, build, captur
         raise StudioError(f"round{number - 1} has no checked verdict yet")
     previous = read_json(round_dir(loop, number - 1) / "verdict.json") if number > 1 else None
     previous_manifest = read_json(round_dir(loop, number - 1) / "manifest.json") if number > 1 else None
+    for d in (previous or {}).get("open_defects", []):
+        # a defect is closed by a recheck, never by leaving its row or its character out of the next round
+        if d["criterion_id"] not in {row["id"] for row in criteria} or d["subject"] not in subjects:
+            raise StudioError(f"round{number} leaves out {d['criterion_id']} / {d['subject']}, which still has {d['defect_id']} open")
     plan = [v["id"] for v in views]
     manifest = {"schema_version": 1, "kind": "character-critique-round", "round": number, "builder": builder, "build": build,
                 "capture_tool": capture_tool, "flags": flags or {}, "views": views, "criteria": criteria,
@@ -232,6 +246,7 @@ def template(manifest):
                          "observed_defect": "what is wrong and where, in plain words", "requested_outcome": "what it should look like instead",
                          "evidence": ["sheets/<file>.jpg"]}],
             "rechecks": [{"defect_id": d["defect_id"], "observer": "<your name or model>", "status": "performed", "verdict": "not_met",
+                          "environment": "native",
                           "candidate_id": f"round{manifest['round']}", "content_digest": manifest["content_digest"],
                           "evidence": ["sheets/<file>.jpg"], "inspected_scope": _recheck_views(manifest, d), "unknowns": [], "observation": ""}
                          for d in manifest["open_defects_in"]],
@@ -438,6 +453,11 @@ def _check(loop, number, round_cap, stall_rounds):
             _fail(errors, "a recheck needs its defect_id as text")
         else:
             rechecks[r["defect_id"]] = r
+    def _why_open(d, r):
+        # a recheck that names no environment was made in the one its row was judged in
+        environment = r.get("environment", verdicts.get((d["criterion_id"], d["subject"]), {}).get("environment"))
+        return _unseen(rows.get(d["criterion_id"]), manifest["subjects"].get(d["subject"]), r.get("inspected_scope"), environment)
+
     for defect_id, d in carried.items():
         r = rechecks.get(defect_id)
         if not r or r.get("verdict") not in RECHECKS or r.get("status") != "performed" or not evidence_ok(r.get("evidence")):
@@ -447,9 +467,9 @@ def _check(loop, number, round_cap, stall_rounds):
             # a closure carried over from another candidate says nothing about this one
             _fail(errors, f"recheck of {defect_id} is not of this round's candidate (candidate_id round{manifest['round']}, this round's content_digest)")
             open_defects.append(d)
-        elif r["verdict"] == "met" and _unseen(rows.get(d["criterion_id"]), manifest["subjects"].get(d["subject"]), r.get("inspected_scope")):
+        elif r["verdict"] == "met" and _why_open(d, r):
             # as for a pass: one view can show the defect, only every view of its row can show it is gone
-            _fail(errors, f"recheck of {defect_id} cannot be met: " + _unseen(rows.get(d["criterion_id"]), manifest["subjects"].get(d["subject"]), r.get("inspected_scope")))
+            _fail(errors, f"recheck of {defect_id} cannot be met: {_why_open(d, r)}")
             open_defects.append(d)
         elif r["verdict"] == "met":
             closed.append(defect_id)

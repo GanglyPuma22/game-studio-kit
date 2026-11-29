@@ -385,6 +385,50 @@ class RoundTests(unittest.TestCase):
         verdict, errors = self.check(2)
         self.assertEqual((errors, [d["defect_id"] for d in verdict["open_defects"]], verdict["closed_defects"]), ([], ["D1"], []))
 
+    def test_a_recheck_closes_a_defect_only_on_evidence_that_closes_its_row(self):
+        root = self.prepare(1, self.stills("raw1"))
+        answer(root, fail={("H1", "ada"): "D1"})
+        self.check(1)
+        (self.root / "ada.glb").write_bytes(b"glb two")
+        root2 = self.prepare(2, self.stills("raw2", (120, 120, 120)))
+        data = answer(root2, rechecks={"D1": "met"})
+        self.assertEqual(data["rechecks"][0]["environment"], "native")
+        data["rechecks"][0]["environment"] = "lab"
+        next(v for v in data["verdicts"] if v["criterion_id"] == "H1").update(verdict="not_judged", not_judged_reason="no engine capture")
+        (root2 / "critic.json").write_text(json.dumps(data))
+        self.assertTrue(any("recheck of D1 cannot be met: 'lab' evidence does not close its row" in e for e in self.check(2)[1]))
+        # a recheck that names no environment was made in the one its row was judged in
+        del data["rechecks"][0]["environment"]
+        next(v for v in data["verdicts"] if v["criterion_id"] == "H1")["environment"] = "lab"
+        (root2 / "critic.json").write_text(json.dumps(data))
+        self.assertTrue(any("recheck of D1 cannot be met: 'lab' evidence" in e for e in self.check(2)[1]))
+        next(v for v in data["verdicts"] if v["criterion_id"] == "H1").update(verdict="pass", environment="native")
+        (root2 / "critic.json").write_text(json.dumps(data))
+        verdict, errors = self.check(2)
+        self.assertEqual((errors, verdict["closed_defects"]), ([], ["D1"]))
+
+    def test_a_row_or_character_with_an_open_defect_stays_in_the_loop(self):
+        root = self.prepare(1, self.stills("raw1"))
+        answer(root, fail={("H1", "ada"): "D1"})
+        self.check(1)
+        criteria = json.loads((self.root / "criteria.json").read_text())
+        criteria["criteria"] = [r for r in criteria["criteria"] if r["id"] != "H1"]
+        (self.root / "criteria.json").write_text(json.dumps(criteria))
+        with self.assertRaisesRegex(StudioError, "round2 leaves out H1 / ada, which still has D1 open"):
+            self.prepare(2, self.stills("raw2"))
+        self.assertFalse((self.loop / "round2").exists())
+
+    def test_a_row_that_needs_a_clip_is_refused(self):
+        criteria = json.loads((self.root / "criteria.json").read_text())
+        criteria["criteria"].append({"id": "A1", "title": "The run reads", "pass_rule": "The run cycle reads at play distance.",
+                                     "evidence": ["clip"], "views": ["play_front"]})
+        (self.root / "criteria.json").write_text(json.dumps(criteria))
+        with self.assertRaisesRegex(StudioError, "A1: a character critique round judges stills"):
+            rounds.load_criteria(self.root / "criteria.json")
+        criteria["criteria"][-1]["evidence"] = ["clip", "still"]
+        (self.root / "criteria.json").write_text(json.dumps(criteria))
+        self.assertEqual(rounds.load_criteria(self.root / "criteria.json")[-1]["id"], "A1")
+
     def test_a_stall_limit_of_zero_is_a_limit(self):
         root = self.prepare(1, self.stills("raw1"))
         answer(root, fail={("H1", "ada"): "D1"})
