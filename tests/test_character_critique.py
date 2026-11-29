@@ -263,6 +263,23 @@ class RoundTests(unittest.TestCase):
                 rounds.load_subjects(self.root / "subjects.json")
         self.assertFalse(outside.exists())
 
+    def test_a_verdict_needs_an_inspection_that_was_performed(self):
+        root = self.prepare(1, self.stills("raw1"))
+        for field, value in (("inspection", "not_run"), ("capability", "unsupported")):
+            data = answer(root)
+            next(v for v in data["verdicts"] if v["criterion_id"] == "H1")[field] = value
+            (root / "critic.json").write_text(json.dumps(data))
+            verdict, errors = self.check(1)
+            self.assertTrue(any("H1 / ada: a pass is on an inspection that was performed" in e for e in errors), errors)
+            self.assertEqual(self.cli("check", "--loop", str(self.loop), "--round", "1"), 2)
+        # a row the critic could not inspect is not judged, which leaves the round open
+        data = answer(root)
+        row = next(v for v in data["verdicts"] if v["criterion_id"] == "H1")
+        row.update({"verdict": "not_judged", "inspection": "not_run", "evidence": [], "inspected_scope": [], "not_judged_reason": "The images did not load."})
+        (root / "critic.json").write_text(json.dumps(data))
+        verdict, errors = self.check(1)
+        self.assertEqual((errors, verdict["result"]), ([], "open"))
+
     def test_a_pass_needs_evidence_from_the_renderer_that_closes_the_row(self):
         root = self.prepare(1, self.stills("raw1"))
         data = answer(root)

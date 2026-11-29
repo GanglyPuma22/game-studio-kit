@@ -413,6 +413,10 @@ def _check(loop, number, round_cap, stall_rounds):
         if v["verdict"] in ("pass", "fail"):
             if not evidence_ok(v.get("evidence")) or not all(isinstance(e, dict) and str(e.get("location", "")).strip() for e in v["evidence"]):
                 _fail(errors, f"{key[0]} / {key[1]}: a {v['verdict']} names images in this round and where to look in each")
+            if v.get("inspection") != "performed" or v.get("capability") != "supported":
+                # a critic that says it did not look, or could not, has judged nothing
+                _fail(errors, f"{key[0]} / {key[1]}: a {v['verdict']} is on an inspection that was performed, with a capability that "
+                              f"supports it (inspection: performed, capability: supported); otherwise answer not_judged")
             scope = v.get("inspected_scope")
             captured = manifest["subjects"][key[1]]["raw"]
             if not isinstance(scope, list) or not scope or not all(isinstance(x, str) for x in scope) or not set(scope) <= set(captured):

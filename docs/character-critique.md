@@ -88,6 +88,7 @@ The intent text carries what the concept image cannot: decisions made after it w
 - The critic is named and is not the builder.
 - Every row has one verdict per character, and only declared rows are judged.
 - A `pass` or `fail` names images in the round, where to look in each, and the views inspected, each of which was captured. An image in the round is one the manifest lists as shown to the critic (a still, a sheet, a reference): a file that only exists there, such as the manifest or a candidate model, is not evidence, and neither is a path outside the round.
+- A `pass` or `fail` is on an inspection the critic performed, with a capability that supports it (`inspection: performed`, `capability: supported`, as the template gives them). A critic that did not look, or could not, answers `not_judged`.
 - `not_applicable` is only for a row that names another `owner`, and the verdict names that owner. A row the round could not show is `not_judged`, which leaves the round open.
 - A `pass` is on evidence from the renderer the row names as authoritative (`environment`: `native` for an `engine` row). Evidence from another renderer can open a defect, never close a row.
 - A `pass` on a row that names references needs the character to have them: its concept image, and for `intent` a written intent. Without them the row is `not_judged`.
