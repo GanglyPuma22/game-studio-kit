@@ -8,7 +8,7 @@ The game renders; the kit plans, lays out and checks. Nothing here calls a model
 
 ```text
 python -m studio_tools.character_critique views    --out views.json      # once: the starter view plan
-python -m studio_tools.character_critique criteria --out criteria.json   # once: the starter rows, to adopt and reword
+python -m studio_tools.character_critique criteria --out criteria.json   # once: the starter rows, to adopt and reword (--baseline: see below)
 <the game's capture script renders raw/<character>__<view>.png for every view in views.json>
 python -m studio_tools.character_critique prepare --loop <loop> --round 1 --subjects subjects.json --raw raw/ \
     --criteria criteria.json --views views.json --builder <who built it> --build <commit or build id>
@@ -47,6 +47,18 @@ The capture script belongs to the game and is pinned in its repository: it build
 | H12 Reads at play distance | an unreadable or look-alike head at the game's camera; a face the far outline swallows or scribbles over |
 
 Reword the rules for the game's style and add its own rows. A round holds stills, so every row here lists `still` in its `evidence`; a row that needs a clip or a measurement (animation, LOD pop, budgets) is refused, and belongs in a critic-loop round that makes that evidence. Keep each rule something a critic can point at in an image. Only declared rows can fail; anything else the critic sees is a note for the owner.
+
+### A baseline, when the character already exists
+
+A loop can clear its rows by making a character worse. A critic that sees only the concept and the rows will pass a face whose smears were cured by repainting it flat, and hair whose holes were cured by swapping it for simpler shapes: every row is cleaner, and the shading, the expression and the likeness went with the fix. No row above asks whether the candidate is still as good as the model the loop started from.
+
+When the character existed before the loop and its owner likes it, say so in the round. Give each subject a `baseline` reference, one image of the model as it stood before the loop (a sheet of the head from the front, a quarter, the side and the back is enough), and write the criteria with `criteria --baseline`. That adds a structural row:
+
+| Row | What it catches |
+|---|---|
+| H13 Nothing lost against the baseline (structural) | a face gone flatter, blander or less like itself, hair swapped for simpler shapes, even where the change cures another row |
+
+`prepare` lays each reference beside the candidate in `<character>_intent.jpg`, so the critic sees the two together. The row cannot pass for a subject without the reference. A flaw the baseline already has is judged in its own row; the fix for it is the narrowest change that cures it, on the paint and mesh that are there. The baseline is fixed for the whole loop: do not replace it with a later round.
 
 ### Subjects
 
@@ -89,4 +101,4 @@ It writes `verdict.json`: per character `pass` or `open` with the failing, not-j
 
 Use a critic that sees differently from the builder: a different model family is the cheapest way to get a second pair of eyes. Start it in a fresh context in the round folder with one instruction, to follow `brief.md` and write `critic.json`. With a command-line agent that reads images from disk, that is a single non-interactive run in that folder. Keep its raw final message beside `critic.json` when the tool gives one.
 
-Fix what the defects name, render again, and prepare the next round. Do not edit a judged round, argue with a verdict inside it, or drop a row to get a pass; if a row cannot be judged from the evidence it gets, add the view it needs.
+Fix what the defects name, render again, and prepare the next round. Do not edit a judged round, argue with a verdict inside it, drop a row to get a pass, or replace what was good to cure what was not; if a row cannot be judged from the evidence it gets, add the view it needs.

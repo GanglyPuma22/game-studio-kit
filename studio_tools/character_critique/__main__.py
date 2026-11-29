@@ -14,6 +14,9 @@ def parser():
         s = sub.add_parser(name, help=text)
         s.add_argument("--kind", choices=sorted(plan.KINDS), default="human")
         s.add_argument("--out", required=True)
+        if name == "criteria":
+            s.add_argument("--baseline", action="store_true",
+                           help="add the row judged against each subject's `baseline` reference (the model before the loop)")
     s = sub.add_parser("prepare", help="snapshot stills and candidate files into a new round folder with sheets and a critic brief")
     s.add_argument("--loop", required=True, help="the loop folder; rounds are round1, round2, ... inside it")
     s.add_argument("--round", type=int, required=True)
@@ -43,7 +46,7 @@ def main(argv=None):
         if args.command == "views":
             write_json(args.out, plan.views(args.kind))
         elif args.command == "criteria":
-            write_json(args.out, plan.criteria(args.kind))
+            write_json(args.out, plan.criteria(args.kind, args.baseline))
         elif args.command == "prepare":
             flags = {}
             for item in args.flag:

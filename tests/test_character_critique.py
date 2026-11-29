@@ -56,6 +56,17 @@ class PlanTests(unittest.TestCase):
         self.assertTrue(hair["structural"])
 
 
+    def test_the_baseline_row_is_asked_for_and_judged_against_the_baseline(self):
+        self.assertNotIn("baseline", {ref for r in plan.criteria("human")["criteria"] for ref in r["reference_ids"]})
+        rows = plan.criteria("human", baseline=True)["criteria"]
+        self.assertEqual(len(rows), len(plan.criteria("human")["criteria"]) + 1)
+        row = rows[-1]
+        self.assertEqual(row["reference_ids"], ["baseline"])
+        self.assertTrue(row["structural"])
+        self.assertTrue(set(row["views"]) <= {v["id"] for v in plan.views("human")["views"]})
+        self.assertEqual(len({r["id"] for r in rows}), len(rows))
+
+
 @unittest.skipUnless(PILLOW, "Install Pillow")
 class RoundTests(unittest.TestCase):
     def setUp(self):

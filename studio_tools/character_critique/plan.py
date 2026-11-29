@@ -109,12 +109,27 @@ HUMAN_CRITERIA = [
          ["play_front", "play_back", "far_front", "far_q_left", "far_back"]),
 ]
 
-KINDS = {"human": (HUMAN_VIEWS, HUMAN_CRITERIA)}
+# A loop can clear its rows by making a character worse: smears cured by repainting the face flat, holes in the hair
+# cured by swapping it for simpler shapes. Each row above is then cleaner and the character is gone, and no row above
+# asks. When the character existed before the loop and its owner likes it, each subject carries a "baseline" reference
+# (the model as it stood before the loop) and this row holds every round to it.
+HUMAN_BASELINE = _row(
+    "H13", "Nothing lost against the baseline",
+    "Beside the baseline, the candidate is at least as human, as expressive and as much the same person. The face "
+    "keeps its shading and form, the features their drawing and the expression its force; the hair keeps its shapes "
+    "and character. A face that has become flatter, blander, more generic or less like the baseline fails, and so "
+    "does hair swapped for simpler shapes, even where the change cures a defect in another row. A flaw the baseline "
+    "already has is judged in its own row, not here. Name each thing that was lost.",
+    ["head_front", "head_q_left", "head_side_left", "head_back", "far_front"], references=["baseline"], structural=True)
+
+KINDS = {"human": (HUMAN_VIEWS, HUMAN_CRITERIA, HUMAN_BASELINE)}
 
 
 def views(kind):
     return {"schema_version": 1, "kind": kind, "views": [dict(v) for v in KINDS[kind][0]]}
 
 
-def criteria(kind):
-    return {"schema_version": 1, "kind": kind, "criteria": [dict(r) for r in KINDS[kind][1]]}
+def criteria(kind, baseline=False):
+    """The starter rows; with `baseline`, also the row that holds each round to the model the loop started from."""
+    rows = [*KINDS[kind][1], *([KINDS[kind][2]] if baseline else [])]
+    return {"schema_version": 1, "kind": kind, "criteria": [dict(r) for r in rows]}
