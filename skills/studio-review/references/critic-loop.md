@@ -25,6 +25,8 @@ Two structural rows are worth adopting as written, because a critic looking at s
 
 Both rows count as calibrated (rule 4): their measurement alone can fail them. The critic runs both scripts on the candidate file itself and quotes the output; the builder's numbers are not evidence. Builders run them before every hand-off and put the counts in the note. A note that a part hovers, floats, is gapped or detached maps to the attached-parts row, not to a style or concept note.
 
+Characters have their own starter rows (hair from every side, seams, facial structure, proportions, shade, drift from the concept) and a tool that plans the views, builds the round folder and checks the critic's answer: see [character critique rounds](../../../docs/character-critique.md).
+
 When an asset has an [approved concept](../../studio-art-direction/references/concept-and-bases.md), fit to it (silhouette, proportions, palette) is the craft row. Without one, craft concerns are notes for the owner.
 
 ## Round folder
