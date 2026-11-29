@@ -100,10 +100,13 @@ def _no_reference(row, record):
 
 
 def _unseen(row, record, scope):
-    """Why this inspected scope cannot show a row's defect is gone ("" when it can): every view the row names is a
-    still of the round and was inspected."""
+    """Why a recheck cannot show a row's defect is gone ("" when it can): the character has the references the row is
+    judged against, and every view the row names is a still of the round and was inspected."""
     if row is None or record is None:
         return ""
+    missing = _no_reference(row, record)
+    if missing:
+        return f"this round gives no {' or '.join(missing)} to judge against (answer partly or not_met)"
     captured = record["raw"]
     if not isinstance(scope, list) or not all(isinstance(x, str) for x in scope) or not set(scope) <= set(captured):
         return "inspected_scope lists the views inspected, each one a still of this round"
@@ -306,7 +309,7 @@ def brief(manifest):
             "- Every open defect listed above has an entry in `rechecks`, with this round's `candidate_id` and "
             "`content_digest` as the template gives them: a recheck closes a defect only for the candidate it looked at. "
             "`met` inspects every view the defect's row names (`inspected_scope`); if this round has no still of one of "
-            "them, the defect stays `partly` or `not_met`.",
+            "them, or lacks a reference that row is judged against, the defect stays `partly` or `not_met`.",
             "- `environment` says what your evidence is: `native` for these in-engine stills. A row closed by the engine "
             "cannot pass on `lab` evidence.",
             "- `overall`: `show_owner` when every row passes for every character, otherwise `continue`.", ""]

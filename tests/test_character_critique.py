@@ -366,6 +366,25 @@ class RoundTests(unittest.TestCase):
         verdict, errors = self.check(1)
         self.assertEqual((errors, verdict["result"], verdict["subjects"]["ada"]["not_judged"]), ([], "open", ["H10", "H11", "H3", "H6"]))
 
+    def test_a_defect_is_not_closed_without_the_references_its_row_is_judged_against(self):
+        root = self.prepare(1, self.stills("raw1"))
+        answer(root, fail={("H11", "ada"): "D1"})
+        self.check(1)
+        (self.root / "ada.glb").write_bytes(b"glb two")
+        (self.root / "subjects.json").write_text(json.dumps({"ada": {"intent": "", "references": {}, "candidate": ["ada.glb"]}}))
+        root2 = self.prepare(2, self.stills("raw2", (120, 120, 120)))
+        data = answer(root2, rechecks={"D1": "met"})
+        for v in data["verdicts"]:
+            if v["criterion_id"] in ("H3", "H6", "H10", "H11"):
+                v.update(verdict="not_judged", not_judged_reason="no concept image or intent was given")
+        (root2 / "critic.json").write_text(json.dumps(data))
+        verdict, errors = self.check(2)
+        self.assertTrue(any("recheck of D1 cannot be met: this round gives no concept or intent" in e for e in errors), errors)
+        data["rechecks"][0]["verdict"] = "not_met"
+        (root2 / "critic.json").write_text(json.dumps(data))
+        verdict, errors = self.check(2)
+        self.assertEqual((errors, [d["defect_id"] for d in verdict["open_defects"]], verdict["closed_defects"]), ([], ["D1"], []))
+
     def test_a_stall_limit_of_zero_is_a_limit(self):
         root = self.prepare(1, self.stills("raw1"))
         answer(root, fail={("H1", "ada"): "D1"})
