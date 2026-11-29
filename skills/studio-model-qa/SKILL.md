@@ -50,5 +50,7 @@ Measured QA does not judge how a character looks. For a human or other
 character, also run [character critique rounds](../../docs/character-critique.md)
 (`python -m studio_tools.character_critique`): an independent critic judges
 multi-angle in-engine stills against declared rows (hair from every side, seams,
-facial structure, proportions, shade, drift from the concept) until every row
-passes or the round cap sends the best round to the owner.
+joins between parts drawn as one, hair that reads as hair of its kind, facial
+structure, proportions, shade, drift from the concept) until every row passes or
+the round cap sends the best round to the owner. A candidate shown to the owner
+between rounds is labelled "not yet judged" with the rows the last round left open.

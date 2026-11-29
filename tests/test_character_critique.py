@@ -196,7 +196,7 @@ class RoundTests(unittest.TestCase):
             v.update(verdict="not_judged", not_judged_reason="this round lacks views the row names")
         (root / "critic.json").write_text(json.dumps(data))
         verdict, errors = self.check(1)
-        self.assertEqual((errors, verdict["result"], len(verdict["subjects"]["ada"]["not_judged"])), ([], "open", 12))
+        self.assertEqual((errors, verdict["result"], len(verdict["subjects"]["ada"]["not_judged"])), ([], "open", len(plan.criteria("human")["criteria"])))
         data["verdicts"][0].update(verdict="fail", inspected_scope=["head_back"])
         (root / "critic.json").write_text(json.dumps(data))
         self.assertTrue(any("each one a still of this round" in e for e in self.check(1)[1]))
@@ -378,6 +378,15 @@ class RoundTests(unittest.TestCase):
         self.assertEqual((errors, verdict["closed_defects"]), ([], ["D1"]))
 
 
+    def test_the_starter_rows_ask_about_joins_and_about_hair_reading_as_hair(self):
+        rows = {r["id"]: r for r in plan.criteria("human")["criteria"]}
+        for row_id in ("H14", "H15"):
+            self.assertTrue(rows[row_id]["structural"])
+            self.assertTrue({"head_back", "head_back_q_left", "head_back_q_right", "far_back"} <= set(rows[row_id]["views"]))
+            self.assertTrue(set(rows[row_id]["views"]) <= {v["id"] for v in plan.views("human")["views"]})
+        self.assertIn("join", rows["H14"]["pass_rule"])
+        self.assertEqual(rows["H15"]["reference_ids"], ["concept"])
+
     def test_a_row_judged_against_a_reference_needs_the_reference(self):
         (self.root / "subjects.json").write_text(json.dumps({"ada": {"intent": "", "references": {}, "candidate": ["ada.glb"]}}))
         root = self.prepare(1, self.stills("raw1"))
@@ -388,11 +397,11 @@ class RoundTests(unittest.TestCase):
         self.assertFalse(any(e.startswith("H1 /") for e in errors), errors)
         data = answer(root)
         for v in data["verdicts"]:
-            if v["criterion_id"] in ("H3", "H6", "H10", "H11"):
+            if v["criterion_id"] in ("H3", "H6", "H10", "H11", "H15"):
                 v.update(verdict="not_judged", not_judged_reason="no concept image or intent was given")
         (root / "critic.json").write_text(json.dumps(data))
         verdict, errors = self.check(1)
-        self.assertEqual((errors, verdict["result"], verdict["subjects"]["ada"]["not_judged"]), ([], "open", ["H10", "H11", "H3", "H6"]))
+        self.assertEqual((errors, verdict["result"], verdict["subjects"]["ada"]["not_judged"]), ([], "open", ["H10", "H11", "H15", "H3", "H6"]))
 
     def test_a_defect_is_not_closed_without_the_references_its_row_is_judged_against(self):
         root = self.prepare(1, self.stills("raw1"))
@@ -403,7 +412,7 @@ class RoundTests(unittest.TestCase):
         root2 = self.prepare(2, self.stills("raw2", (120, 120, 120)))
         data = answer(root2, rechecks={"D1": "met"})
         for v in data["verdicts"]:
-            if v["criterion_id"] in ("H3", "H6", "H10", "H11"):
+            if v["criterion_id"] in ("H3", "H6", "H10", "H11", "H15"):
                 v.update(verdict="not_judged", not_judged_reason="no concept image or intent was given")
         (root2 / "critic.json").write_text(json.dumps(data))
         verdict, errors = self.check(2)
