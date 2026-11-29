@@ -29,7 +29,7 @@ The capture script belongs to the game and is pinned in its repository: it build
 
 ### Criteria
 
-`criteria --kind human` writes twelve rows in the critic loop's shape (`id`, `title`, `pass_rule`, `reference_ids`, `evidence`, `authoritative`, `views`), plus `structural` for rows that fail in the round they appear and are never waved through as "better than last shown":
+`criteria --kind human` writes fourteen rows in the critic loop's shape (`id`, `title`, `pass_rule`, `reference_ids`, `evidence`, `authoritative`, `views`), plus `structural` for rows that fail in the round they appear and are never waved through as "better than last shown":
 
 | Row | What it catches |
 |---|---|
@@ -45,8 +45,14 @@ The capture script belongs to the game and is pinned in its repository: it build
 | H10 Head, neck and headwear sit together (structural) | a gap or tone jump at the neck, a floating or cutting hat |
 | H11 It is the character that was asked for | drift from the concept and the written intent |
 | H12 Reads at play distance | an unreadable or look-alike head at the game's camera; a face the far outline swallows or scribbles over |
+| H14 Joined parts are drawn as one (structural) | broad flat patches above fine locks, highlights that stop at a join, an outline on one part and none on its neighbour |
+| H15 Hair reads as hair of its kind (structural) | spots or camouflage patches on a dark mass, a painted helmet, curls drawn as blobs, one tone with no structure |
 
 Reword the rules for the game's style and add its own rows. A round holds stills, so every row here lists `still` in its `evidence`; a row that needs a clip or a measurement (animation, LOD pop, budgets) is refused, and belongs in a critic-loop round that makes that evidence. Keep each rule something a critic can point at in an image. Only declared rows can fail; anything else the critic sees is a note for the owner.
+
+### Showing the owner work between rounds
+
+A critic round costs time and often money, so a builder shows the owner options before one. Say then what the owner is looking at: "not yet judged by the critic", the round the last verdict came from, and the rows it left open for that character. An option sheet without that line reads as a candidate that passed.
 
 ### A baseline, when the character already exists
 

@@ -107,8 +107,27 @@ HUMAN_CRITERIA = [
          "from that same distance (far_*), the face is still a face: the outline and the far level of detail do "
          "not swallow the eyes, nose or mouth, draw wedges or scribbles over the skin, or break the hair into noise.",
          ["play_front", "play_back", "far_front", "far_q_left", "far_back"]),
+    _row("H14", "Joined parts are drawn as one",
+         "Where two parts of one thing meet, the drawing carries across the join: a hair cap or shell and the locks "
+         "that hang from it, the fringe and the crown, hair under headwear and hair below it, painted detail beside "
+         "modelled detail of the same material. Either side of the join the shapes have the same scale and the same "
+         "direction of flow, the same tones and the same outline. It fails where broad flat patches turn into fine "
+         "strands along a band, where highlights or streaks stop short at a join, where one part carries an outline "
+         "and its neighbour none, or where the texture's grain changes size. Name the join and what changes across it.",
+         HEAD_ROUND + ["head_back_flat", "body_back", "far_back"], structural=True),
+    _row("H15", "Hair reads as hair of its kind",
+         "Close up, the hair's surface is drawn as hair of the kind the concept shows. Straight hair is locks and "
+         "strands that run from the crown or parting to the tips; wavy hair is locks that bend; curls and coils are "
+         "clumps of turns with shade between the clumps and light on each turn. Tone changes follow the flow or the "
+         "clumps, and the light tones sit where the scene's light would catch the form. It fails where the surface "
+         "reads as another material: flat spots or camouflage patches on a dark mass, a painted helmet, blobs that "
+         "belong to no lock or curl, highlights scattered evenly whatever the form, or one tone with no structure. "
+         "Name the kind of hair the concept shows and what the surface reads as instead.",
+         HEAD_ROUND + ["head_q_left_shadow", "head_front_flat", "head_back_flat", "far_back"], references=["concept"],
+         structural=True),
 ]
 
+# H14 and H15 are numbered after the baseline row (H13) because they were added after it; ids are never reused.
 # A loop can clear its rows by making a character worse: smears cured by repainting the face flat, holes in the hair
 # cured by swapping it for simpler shapes. Each row above is then cleaner and the character is gone, and no row above
 # asks. When the character existed before the loop and its owner likes it, each subject carries a "baseline" reference
