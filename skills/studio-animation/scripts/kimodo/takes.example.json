@@ -1,0 +1,8 @@
+[
+  {"name": "idle_relaxed", "prompt": "a person stands relaxed and upright with feet shoulder width apart, breathing calmly and shifting weight slightly from one foot to the other", "duration": 4, "samples": 4, "seed": 1},
+  {"name": "flinch", "prompt": "a person is struck hard in the chest, flinches and staggers two steps backward, then recovers into a ready stance", "duration": 3, "samples": 4, "seed": 2},
+  {"name": "cower", "prompt": "a person ducks low and covers their head with both arms in fear, then slowly looks up", "duration": 4, "samples": 4, "seed": 3},
+  {"name": "victory", "prompt": "a person jumps and pumps both fists in the air in celebration", "duration": 3, "samples": 4, "seed": 4},
+  {"name": "death", "prompt": "a person is hit hard, collapses backward onto the ground and lies still", "duration": 3, "samples": 4, "seed": 5},
+  {"name": "stagger_recover", "prompt": ["a person is shoved from the left and stumbles sideways", "the person catches their balance and stands up straight"], "duration": [1.5, 1.5], "samples": 4, "seed": 6}
+]
