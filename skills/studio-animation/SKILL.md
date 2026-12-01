@@ -1,9 +1,24 @@
 ---
 name: studio-animation
-description: Prepare a nonhumanoid Blender rig or deformation system, author named game clips and validate loop, stress-pose and runtime transition behavior.
+description: Rig, author, retarget or validate character and prop motion for a game. Pick the human branch (text-to-motion with Kimodo, key-pose in-betweens, capture, retarget onto the game rig) or the non-human branch (giants, creatures, props, block rigs, one skin on a generated mesh), then author named clips and validate loops, stress poses, move checks and runtime transitions.
 ---
 
 # Studio animation
+
+Use this skill to rig, author, retarget or validate character and prop motion. Pick the branch by **body**, then the route by **job**. Each route is a procedure in `references/`; read only the one the task needs.
+
+| Body | Job | Read |
+|---|---|---|
+| Skeleton and movement are a person's (human proportions and joints, realistic or stylised) | Any human move: choose a source, retarget, keep hands on props, fit gameplay timing | [human branch](references/human-motion.md) |
+| | First takes of a move from a sentence | [Kimodo text-to-motion](references/kimodo.md) |
+| Built differently from a person (most giants and creatures, robots with odd joints, props, machines) | Rig, deformation and clips in Blender | Non-human branch below |
+| | Blocks posed in the engine from gameplay state, opt-in boxes-first planning | [runtime block rigs](references/runtime-block-rigs.md), [block motion rules](references/block-motion-rules.md), [primitive planning](references/primitive-planning.md) |
+| | One generated or sculpted skin animated as it is | [one skin on a generated mesh](references/generated-mesh-skin.md) |
+| Either | Before anyone reviews a recorded move | [move check](references/move-check.md) |
+
+Human tools are trained on human skeletons and proportions. Decide the branch on the actual rig: a two-legged giant or creature that is not built like a person still takes the non-human branch (the human branch says how to check). Both branches end the same way: clip metadata to [Godot](../studio-godot/SKILL.md), the move check, then [review](../studio-review/SKILL.md).
+
+## Non-human branch
 
 Inputs: editable mesh and dimensions, intended motion language, rig eligibility, rest/stress poses, clip/event table and root-motion policy. Output an editable rig, named clips with metadata, explicit GLB and source/runtime motion evidence.
 
