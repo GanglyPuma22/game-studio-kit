@@ -5,6 +5,11 @@ several takes per sentence, up to about 10 s each. Use it for **starter takes** 
 could act out: idles, hit reactions, cowers, taunts, celebrations, deaths, simple locomotion. Read
 the [human branch](human-motion.md) first; this file is one of its sources.
 
+**Why it sits in the human branch:** every Kimodo model is trained on human motion capture. NVIDIA
+also ships a model for one humanoid robot (Unitree G1), which is human motion fitted to a robot, and
+none for creatures, quadrupeds or other bodies. A two-legged character built close enough to a person
+can borrow a take through the human branch's retarget check; anything else needs a non-human route.
+
 The SOMA model predicts motion on a reduced 30-joint SOMA skeleton (`somaskel30`: body, head, jaw,
 eyes, one thumb and one middle-finger end per hand) and converts it to the full 77-joint skeleton
 (`somaskel77`) on output. The extra finger joints are filled in by that conversion, not generated:
@@ -38,7 +43,7 @@ the current Kimodo release.
 | GPU with about 8 GB | Default: text model on the CPU in system RAM (about 16 GB); the motion model uses the GPU (under 3 GB) | Not timed |
 | GPU with about 17 GB or more | Set `TEXT_ENCODER_DEVICE=cuda` so the text model also runs on the GPU | Not timed |
 
-[kimodo_run.py](../scripts/kimodo/kimodo_run.py) puts the motion model on the GPU when there is
+[kimodo_run.py](../../scripts/kimodo/kimodo_run.py) puts the motion model on the GPU when there is
 one, and the text model on `TEXT_ENCODER_DEVICE` (default `cpu`).
 
 ## Setup (once per machine)
@@ -86,7 +91,7 @@ unset HF_TOKEN
 
 ## Make takes
 
-Write a takes file ([example](../scripts/kimodo/takes.example.json)): one entry per move with a
+Write a takes file ([example](../../scripts/kimodo/takes.example.json)): one entry per move with a
 unique name (letters, digits, `_` and `-`), a sentence, a length in seconds, the number of takes and a
 seed. A `prompt` may be a list of sentences with a list of lengths of the same size, for a move in
 segments. Then:
@@ -95,7 +100,7 @@ segments. Then:
 HF_HUB_OFFLINE=1 "$K/venv/bin/python" -I "$KIT/skills/studio-animation/scripts/kimodo/kimodo_run.py" takes.json "$W/r1"
 ```
 
-[kimodo_run.py](../scripts/kimodo/kimodo_run.py) checks the takes file before loading anything,
+[kimodo_run.py](../../scripts/kimodo/kimodo_run.py) checks the takes file before loading anything,
 encodes every sentence first (cached in `$W/r1/text_cache.pt` under the text model's name, so a second
 run with the same sentences and text model skips it), frees the text model, then writes
 `<name>_<take>.npz` per take: Kimodo's own arrays (`local_rot_mats`, `root_positions`,
@@ -123,7 +128,7 @@ constraints), then convert its NPZ the same way below.
    ```sh
    "$K/venv/bin/python" -I "$KIT/skills/studio-animation/scripts/kimodo/kimodo_to_frames.py" "$W/soma" "$W"/r1/*.npz
    ```
-   [kimodo_to_frames.py](../scripts/kimodo/kimodo_to_frames.py) writes the SOMA-77 rest
+   [kimodo_to_frames.py](../../scripts/kimodo/kimodo_to_frames.py) writes the SOMA-77 rest
    (`names.json`, `parents.npy`, `soma_ref.npy`) and, per take, `<take>.frames.npy` (`[T, J, 7]`:
    local offset + quaternion xyzw, root translation in metres) and `<take>.json` (fps, frame count,
    prompt, model, seed and `foot_contacts`). Axes: Y up, facing +Z, left = +X. It runs its own

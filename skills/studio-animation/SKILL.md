@@ -7,14 +7,13 @@ description: Rig, author, retarget or validate character and prop motion for a g
 
 Use this skill to rig, author, retarget or validate character and prop motion. Pick the branch by **body**, then the route by **job**. Each route is a procedure in `references/`; read only the one the task needs.
 
-| Body | Job | Read |
-|---|---|---|
-| Skeleton and movement are a person's (human proportions and joints, realistic or stylised) | Any human move: choose a source, retarget, keep hands on props, fit gameplay timing | [human branch](references/human-motion.md) |
-| | First takes of a move from a sentence | [Kimodo text-to-motion](references/kimodo.md) |
-| Built differently from a person (most giants and creatures, robots with odd joints, props, machines) | Rig, deformation and clips in Blender | Non-human branch below |
-| | Blocks posed in the engine from gameplay state, opt-in boxes-first planning | [runtime block rigs](references/runtime-block-rigs.md), [block motion rules](references/block-motion-rules.md), [primitive planning](references/primitive-planning.md) |
-| | One generated or sculpted skin animated as it is | [one skin on a generated mesh](references/generated-mesh-skin.md) |
-| Either | Before anyone reviews a recorded move | [move check](references/move-check.md) |
+- **Human branch:** the skeleton and movement are a person's (human proportions and joints, realistic or stylised). Read [human motion](references/human/human-motion.md) first: it picks the source and holds what every human route shares (bone map, retarget, hands on props, gameplay timing). Its procedures live beside it in `references/human/`:
+  - [Kimodo text-to-motion](references/human/kimodo.md): first takes of a move from a sentence.
+  - Key-pose in-betweens, capture or filmed people, hand-keying: routes named in the human branch.
+- **Non-human branch:** built differently from a person (most giants and creatures, robots with odd joints, props, machines). Rig, deformation and clips in Blender are below. Its procedures:
+  - [runtime block rigs](references/runtime-block-rigs.md) and [block motion rules](references/block-motion-rules.md): blocks posed in the engine from gameplay state; [primitive planning](references/primitive-planning.md) when boxes-first is asked for.
+  - [one skin on a generated mesh](references/generated-mesh-skin.md): a generated or sculpted skin animated as it is.
+- **Both branches:** [move check](references/move-check.md) before anyone reviews a recorded move.
 
 Human tools are trained on human skeletons and proportions. Decide the branch on the actual rig: a two-legged giant or creature that is not built like a person still takes the non-human branch (the human branch says how to check). Both branches end the same way: clip metadata to [Godot](../studio-godot/SKILL.md), the move check, then [review](../studio-review/SKILL.md).
 

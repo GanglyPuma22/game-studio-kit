@@ -5,7 +5,7 @@ legs, human proportions and joint limits, whether realistic or stylised. Decide 
 rig, not on the character's name: put the target skeleton beside a human one and compare limb ratios,
 joint count and the moves it needs. A body that is two-legged but not proportioned or jointed like a
 person (very long arms on short legs, extra joints, a different balance) usually goes to the
-non-human branch in [SKILL.md](../SKILL.md); when unsure, retarget one human take onto it and look.
+non-human branch in [SKILL.md](../../SKILL.md); when unsure, retarget one human take onto it and look.
 
 ## Why human motion is its own branch
 
@@ -76,7 +76,7 @@ Rules:
 4. **Bake into the form the game reads.** If the game keeps a cosmetic switch for new clips, ship the
    new clip behind it until the owner has seen it in the game; otherwise keep the old clip on a
    branch for the side-by-side.
-5. **Run the move check** ([move check](move-check.md)) on the game's rig at each named gameplay
+5. **Run the move check** ([move check](../move-check.md)) on the game's rig at each named gameplay
    event, then show the take in the game's own renderer beside the clip it would replace. Label every
    take shown between rounds as dev / not in build.
 

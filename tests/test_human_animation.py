@@ -12,8 +12,8 @@ from studio_tools.common import read_json
 ROOT = Path(__file__).resolve().parents[1]
 ANIM = ROOT / "skills/studio-animation"
 SKILL = ANIM / "SKILL.md"
-HUMAN = ANIM / "references/human-motion.md"
-KIMODO = ANIM / "references/kimodo.md"
+HUMAN = ANIM / "references/human/human-motion.md"
+KIMODO = ANIM / "references/human/kimodo.md"
 SCRIPTS = ANIM / "scripts/kimodo"
 
 
@@ -30,7 +30,7 @@ class AnimationEntryTests(unittest.TestCase):
         description = re.search(r"^description: (.+)$", skill, re.M).group(1)
         for word in ("human branch", "non-human branch", "Kimodo"):
             self.assertIn(word, description)
-        for link in ("references/human-motion.md", "references/kimodo.md",
+        for link in ("references/human/human-motion.md", "references/human/kimodo.md",
                      "references/runtime-block-rigs.md", "references/generated-mesh-skin.md",
                      "references/move-check.md"):
             self.assertIn(f"]({link})", skill)

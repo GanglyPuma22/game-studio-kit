@@ -9,7 +9,7 @@
 | Deterministic mesh, material, scale, render | studio-blender background scripts | Native app inspection for composition/cleanup; optional matched MCP pair |
 | Reference-guided candidate generation or model preprocessing | User-selected, capability-verified [studio-tripo](../skills/studio-tripo/SKILL.md) or optional [studio-meshy](../skills/studio-meshy/SKILL.md) | Local Blender first for trivial repairs; Tripo is a workflow only, with no `studio tripo` command |
 | Nonhumanoid deformation | studio-animation in Blender | Humanoid provider rig only after its separate eligibility check |
-| Human starter takes from a sentence | studio-animation [Kimodo text-to-motion](../skills/studio-animation/references/kimodo.md), SOMA-RP model only | Gated text model: the owner accepts Meta's licence and supplies a read-only token for the one download; retarget and hand checks on the game's rig |
+| Human starter takes from a sentence | studio-animation [Kimodo text-to-motion](../skills/studio-animation/references/human/kimodo.md), SOMA-RP model only | Gated text model: the owner accepts Meta's licence and supplies a read-only token for the one download; retarget and hand checks on the game's rig |
 | Heightfield | studio-terrain local generator | Gaea UI graph plus installation-verified build recipe |
 | Timed functional cue | studio-audio local PCM | ElevenLabs effects/speech/music with rights and budget |
 | Generated sound effects or instrumental music | studio-audio Colab models route (Stable Audio Open, ACE-Step through studio-cloudrun `model-run`), after the person's go for units | ElevenLabs effects/music with rights and budget |

@@ -15,7 +15,7 @@ Each take is checked before anything is written for it: forward kinematics of it
 on Kimodo's own posed_joints on every frame, within TOLERANCE_M. A take that fails (or has non-finite
 values) is named and skipped, and the script exits 1. A failure means this conversion is wrong, not
 the take. Needs numpy, scipy and the kimodo package (for the SOMA skeleton definition).
-See ../../references/kimodo.md.
+See ../../references/human/kimodo.md.
 """
 import json
 import os

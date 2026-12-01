@@ -14,7 +14,7 @@ local_rot_mats, root_positions, posed_joints ...) plus fps, prompt and model nam
 
 Model: Kimodo-SOMA-RP-v1.2 only (NVIDIA Open Model License: commercial use allowed, NVIDIA claims no
 ownership of outputs). Never the SMPL-X variant (R&D license, not for commercial use).
-See ../../references/kimodo.md.
+See ../../references/human/kimodo.md.
 """
 import argparse, gc, json, os, re, sys, time
 
