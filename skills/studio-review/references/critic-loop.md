@@ -6,7 +6,7 @@ Per-game values live in the project record's `art_pipeline.critic` block ([proje
 
 ## Before round 1
 
-Most stalled loops patched a candidate with no picture of where they were going. When `art_pipeline.critic.prework` is true, no building starts until this groundwork is written into the builder's brief:
+Lesson from one game, 2026-12-11: most stalled loops patched a candidate with no picture of where they were going. When `art_pipeline.critic.prework` is true, no building starts until this groundwork is written into the builder's brief:
 
 - **Approach audit**: what the piece does in play, what the last attempt got wrong and why, and which approach fits (a kit model, procedural code, dressing over existing collision, reuse of an existing asset).
 - **Method and tools search**, web included: how others build this kind of piece in a similar style, and free tools or techniques that make it faster or better.
@@ -17,7 +17,7 @@ Freeze the views before round 1 as well: a camera file per subject (far, in play
 
 ## Scored bar (optional)
 
-Pass and fail rows answer "is anything broken". A `score_bar` also answers "is it good enough to stop", which pass and fail rows alone leave to taste. Write the bar as a short file the game owns, judged on what a player sees in play, not on study:
+Lesson from one game, 2026-12-10: across about 200 critic tables, a bar set above the game's own shipped look stalled every loop a point short. Pass and fail rows answer "is anything broken". A `score_bar` also answers "is it good enough to stop", which pass and fail rows alone leave to taste. Write the bar as a short file the game owns, judged on what a player sees in play, not on study:
 
 | Score | Means |
 |---|---|
@@ -92,10 +92,10 @@ The critic is never the builder. Give it a fresh context with: the criteria rows
 
 ## When to stop
 
-- Stop when the planned rows pass, or when the only remaining blockers belong to another owner: name that owner and tell the person.
-- `round_cap` (10 when the critic block leaves it out; the template sets 10): after that many rounds without a pass, stop, put the best round in front of the owner with the failing rows and their measured gaps, and move on.
+- Stop when the planned rows pass and, with a `score_bar`, the round meets `accept`; that is the only successful stop. Also stop when the only remaining blockers belong to another owner: name that owner and tell the person.
+- `round_cap` (10 when the critic block leaves it out; the template sets 10): after that many rounds without a pass (with a `score_bar`, without meeting `accept`), stop, put the best round in front of the owner with the failing rows and their measured gaps, and move on.
 - `extra_round` (optional, with a `score_bar`): one round past `round_cap` is allowed only when the last round still raised the lowest cell by at least `min_gain` AND the extra round tries a new approach (a new target picture, materials, method or builder), not more of the same.
-- With a `score_bar`, two rounds with no better lowest cell also stop the loop, whatever `stall_rounds` says.
+- With a `score_bar`, two rounds with no better lowest cell also stop the loop, whatever `stall_rounds` says. A capped or stalled stop is a hand-off to the owner, never a pass.
 - `stall_rounds` (optional): once only one row is failing, it gets at most this many more rounds before the best round goes to the owner. Unset means no stall limit. Separately, as a diagnostic that stops nothing, a row that fails the same way across several rounds is worth checking for a criterion the critic cannot judge from the evidence it gets; log it in the friction log.
 - Best rounds go to the game's one review place (`review_place`, for example a 3D model viewer the owner uses), not a new page per asset.
 
@@ -128,7 +128,7 @@ Keep one log per lane: date, area, what the kit made harder or could not express
 
 ## Frames and motion
 
-For anything that moves, or a still frame of a character (a cinematic frame, a card), check physics and contact before style: feet, hands and props rest on the surfaces they use, nothing floats or sinks, and every limb traces from shoulder or hip to hand or foot without passing through the body or bending past its range. Compare against the character sheet. A recorded move runs the game's [move check](../../studio-animation/references/move-check.md) first; the critic judges what the check cannot measure (stiff, floaty, unreadable), and the check stays the gate.
+Lesson from one game, 2026-12-11: for anything that moves, or a still frame of a character (a cinematic frame, a card), check physics and contact before style: feet, hands and props rest on the surfaces they use, nothing floats or sinks, and every limb traces from shoulder or hip to hand or foot without passing through the body or bending past its range. Compare against the character sheet. A recorded move runs the game's [move check](../../studio-animation/references/move-check.md) first; the critic judges what the check cannot measure (stiff, floaty, unreadable), and the check stays the gate.
 
 ## Pre-critic checks worth running every round
 
