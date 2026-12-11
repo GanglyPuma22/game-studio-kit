@@ -2,7 +2,37 @@
 
 A game opts in to this loop for anything a player looks at: models, ground and scatter, materials, creatures. The kit does not run it by itself, and a project without `art_pipeline.critic` keeps its own review practice. Once opted in, a builder runs it before showing the owner, so the owner's time goes to work that already clears the game's declared checks. It feeds [`review revision`](../../../docs/review-revisions.md) records; it does not grant acceptance, which stays with [acceptance](../../../references/acceptance.md) and the owner.
 
-Per-game values live in the project record's `art_pipeline.critic` block ([project template](../../../templates/project.json)): `round_cap`, `stall_rounds`, `closest_view` and `review_place`. An unset value is undecided, not zero, except `round_cap`, which falls back to 10.
+Per-game values live in the project record's `art_pipeline.critic` block ([project template](../../../templates/project.json)): `round_cap`, `stall_rounds`, `closest_view` and `review_place`. An unset value is undecided, not zero, except `round_cap`, which falls back to 10. Two optional blocks change how a loop is run: `prework` (the groundwork below is required before round 1) and `score_bar` (a scored, play-based bar instead of pass and fail rows alone).
+
+## Before round 1
+
+Most stalled loops patched a candidate with no picture of where they were going. When `art_pipeline.critic.prework` is true, no building starts until this groundwork is written into the builder's brief:
+
+- **Approach audit**: what the piece does in play, what the last attempt got wrong and why, and which approach fits (a kit model, procedural code, dressing over existing collision, reuse of an existing asset).
+- **Method and tools search**, web included: how others build this kind of piece in a similar style, and free tools or techniques that make it faster or better.
+- **Library and reuse search**: the game's shipped models and kits, shared materials and detail textures, openly licensed surfaces and reference sheets the project already holds (see [studio-assets](../../studio-assets/SKILL.md)).
+- **Target picture**: one image (a reference sheet, a paint-over or a picture of a shipped piece) that shows what the target score looks like for this piece. It is the absolute reference for judging rule 1.
+
+Freeze the views before round 1 as well: a camera file per subject (far, in play, close; for a whole map also spawns, objectives, the middle, player eye level and overhead), the same in every round. A builder that can run the engine renders and checks its own work from those views before handing off.
+
+## Scored bar (optional)
+
+Pass and fail rows answer "is anything broken". A `score_bar` also answers "is it good enough to stop", which pass and fail rows alone leave to taste. Write the bar as a short file the game owns, judged on what a player sees in play, not on study:
+
+| Score | Means |
+|---|---|
+| 1-2 | Placeholder or broken. |
+| 3-4 | Unfinished or wrong: a player notices at a glance. |
+| 5 | Finished but plain, or a little off the style. The floor a shipped piece may sit at. |
+| 6 | Good: fits the game's look, nothing breaks the read in play. The usual target. |
+| 7 | Polished, as in a released, well-reviewed game in this style. |
+| 8+ | A standout players remember. |
+
+- Cells are distances (`far`, `in_play`, `close`, with metres from the game's cameras) or, for motion, aspects (weight, timing, silhouette, follow-through, contact, body). The lowest cell is the round's score.
+- `accept` names the cells that must reach `target` and the floor for the rest, plus "no defect a player notices at a glance". A pass-or-fail row that fails still blocks, whatever the score.
+- Anchor the scale before the first loop: have two blind critics score two or three pieces the game already ships. If the game's own shipped work lands below the target, the bar is too high; a bar above the game's own look pushes builders toward photoreal detail and every loop stalls a point short. Re-score old rounds on a new bar before comparing them.
+- Do not open rounds to chase a score above `target`. Rounds go to silhouette, value grouping, readable parts and fit with neighbours, not to detail that only shows on study.
+
 
 ## Criteria
 
@@ -43,6 +73,8 @@ Capture from the exported runtime file re-imported, not from the editable source
 
 ## Independent critic
 
+The critic is never the builder, and is best a different model family from it. Name the roles in the loop's notes: a builder (models or code), an image maker when the loop needs target pictures or paint-overs, a critic, a fallback critic used at once when the first runs out of quota, and a manager that plans, renders, compares and reports without building. Record each round's builder, critic and model ids beside its scores. With a `score_bar`, the critic is blind to order: it sees candidates as X and Y, never which is newer or who built it, never earlier scores, and a fresh context each round. When a new round scores lower than the last, keep the last.
+
 The critic is never the builder. Give it a fresh context with: the criteria rows it judges, the image and clip paths, the approved concept, the previous round's open defects to recheck, these judging rules, and the output template. It judges only what the evidence shows, gives each row `pass`, `fail`, `not_judged` (the evidence could not show it) or `not_applicable` (the row's `owner` is someone else and this round cannot reach it; name that owner) with the image and location, measures where it can, names what it could not judge and why, and writes `critic.json`. A shared brief file plus one round path per critic works well when several assets are reviewed in parallel; group assets by family per critic.
 
 ## Judging rules
@@ -62,6 +94,8 @@ The critic is never the builder. Give it a fresh context with: the criteria rows
 
 - Stop when the planned rows pass, or when the only remaining blockers belong to another owner: name that owner and tell the person.
 - `round_cap` (10 when the critic block leaves it out; the template sets 10): after that many rounds without a pass, stop, put the best round in front of the owner with the failing rows and their measured gaps, and move on.
+- `extra_round` (optional, with a `score_bar`): one round past `round_cap` is allowed only when the last round still raised the lowest cell by at least `min_gain` AND the extra round tries a new approach (a new target picture, materials, method or builder), not more of the same.
+- With a `score_bar`, two rounds with no better lowest cell also stop the loop, whatever `stall_rounds` says.
 - `stall_rounds` (optional): once only one row is failing, it gets at most this many more rounds before the best round goes to the owner. Unset means no stall limit. Separately, as a diagnostic that stops nothing, a row that fails the same way across several rounds is worth checking for a criterion the critic cannot judge from the evidence it gets; log it in the friction log.
 - Best rounds go to the game's one review place (`review_place`, for example a 3D model viewer the owner uses), not a new page per asset.
 
@@ -91,6 +125,10 @@ The record cannot tell a calibrated metric from an uncalibrated one, so that che
 ## Friction log
 
 Keep one log per lane: date, area, what the kit made harder or could not express, and the improvement idea. Send it back to the kit owner; that is how the kit improves.
+
+## Frames and motion
+
+For anything that moves, or a still frame of a character (a cinematic frame, a card), check physics and contact before style: feet, hands and props rest on the surfaces they use, nothing floats or sinks, and every limb traces from shoulder or hip to hand or foot without passing through the body or bending past its range. Compare against the character sheet. A recorded move runs the game's [move check](../../studio-animation/references/move-check.md) first; the critic judges what the check cannot measure (stiff, floaty, unreadable), and the check stays the gate.
 
 ## Pre-critic checks worth running every round
 
