@@ -57,7 +57,7 @@ A dead state is any time a player cannot act: dead and waiting, respawning, betw
 | 3 Readability | Did the death read as the player's own mistake, with time to recognize, assess and react? | The project's readability window (step 4) was met on most recorded deaths |
 | 4 Stakes | Does spectating turn into drama? | High lethality and one life make a late outnumbered stand the emotional peak, and the dead are its audience |
 
-Respawns fix leg 1 outright and can fix leg 4 when every respawn spends a team resource. They do not by themselves give the dead a job or make deaths readable, so any format that keeps waiting at all keeps legs 2 and 3 as open questions. Name the weakest leg per candidate before designing anything new, and treat a whole-round wait with nothing to do as a defect, not a neutral default.
+Respawns fix leg 1 only while the measured respawn timer, the walk back and the share of the match spent unable to act stay small; with long timers, long spawn walks or frequent deaths, leg 1 stays open. They can fix leg 4 when every respawn spends a team resource. They do not by themselves give the dead a job or make deaths readable, so any format that keeps waiting at all keeps legs 2 and 3 as open questions. Name the weakest leg per candidate before designing anything new, and treat a whole-round wait with nothing to do as a defect, not a neutral default.
 
 ## Step 4: set and measure the death-readability window
 

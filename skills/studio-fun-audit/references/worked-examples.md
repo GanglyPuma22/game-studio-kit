@@ -1,14 +1,14 @@
 # Worked examples
 
-Two audits in the record's shape. The first is a shipped co-operative game, scored from its published design and from Cheng's verdict. The second is an invented asymmetric team mode built from the patterns in this skill; every number in it is illustrative, and its scores show how `evidence` and `hypothesis` are kept apart. Neither is a verdict about any real project.
+Two audits in the record's shape. The first is a shipped co-operative game, scored from its published design and from a published one-word verdict. The second is an invented asymmetric team mode built from the patterns in this skill; every number in it is illustrative, and its scores show how `evidence` and `hypothesis` are kept apart. Neither is a verdict about any real project.
 
-## Example 1: a two-player co-operative platformer (It Takes Two)
+## Example 1: a two-player co-operative platformer
 
 **Fun targets**
 
 | role | primary | secondary | mechanic | keys | status |
 |---|---|---|---|---|---|
-| player (either seat) | `fellowship` | `narrative` | No solo mode and no artificial partner; each level gives the two seats different abilities that only work together (one hammers the nail the other placed) | people, easy, hard | `evidence` (published design, reviews, Cheng's verdict) |
+| player (either seat) | `fellowship` | `narrative` | No solo mode and no artificial partner; each level gives the two seats different abilities that only work together (one hammers the nail the other placed) | people, easy, hard | `evidence` (published design, reviews, the one-word verdict) |
 | pair | `fellowship` | `discovery` | Every new level replaces both ability sets, so the pair rediscovers the dependency | people, easy | `evidence` |
 
 **Candidate scored: the shipped game**

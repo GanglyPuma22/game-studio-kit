@@ -71,7 +71,7 @@ class FunAuditSkillTests(unittest.TestCase):
             self.assertIn(heading, legs, heading)
         kinds = (REFERENCES / "kinds-of-fun.md").read_text(encoding="utf-8")
         self.assertIn("## The eight kinds (MDA aesthetics)", kinds)
-        self.assertIn("## The four keys (Lazzaro)", kinds)
+        self.assertIn("## The four keys", kinds)
         self.assertIn("## The one-word method", kinds)
         for kind in KINDS:
             self.assertIn(f"`{kind}`", kinds, kind)
@@ -80,8 +80,9 @@ class FunAuditSkillTests(unittest.TestCase):
         self.assertIn("## Example 2", examples)
         self.assertIn("Weakest leg", examples)
         sources = (REFERENCES / "sources.md").read_text(encoding="utf-8")
-        self.assertIn("MDA.pdf", sources)
-        self.assertIn("urf-academy", sources)
+        self.assertIn("MDA", sources)
+        # The repository is public: sources are described by kind, never by name or link.
+        self.assertNotIn("http", sources)
 
     def test_template_record_carries_the_vocabulary_and_every_section(self):
         record = read_json(TEMPLATE)
