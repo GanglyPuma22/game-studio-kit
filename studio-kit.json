@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "game-studio-kit",
-  "version": "0.1.30",
+  "version": "0.1.31",
   "skills": [
     {
       "name": "studio-director",
@@ -78,6 +78,10 @@
     {
       "name": "studio-character-design",
       "path": "skills/studio-character-design/SKILL.md"
+    },
+    {
+      "name": "studio-fun-audit",
+      "path": "skills/studio-fun-audit/SKILL.md"
     }
   ],
   "resources": [
@@ -245,6 +249,11 @@
     "skills/studio-character-design/references/body-report-card.md",
     "skills/studio-character-design/references/look-bench.md",
     "skills/studio-character-design/references/pilot-audit.md",
+    "skills/studio-fun-audit/references/kinds-of-fun.md",
+    "skills/studio-fun-audit/references/respawn-and-dead-time.md",
+    "skills/studio-fun-audit/references/worked-examples.md",
+    "skills/studio-fun-audit/references/sources.md",
+    "templates/fun-audit.json",
     "studio_tools/model_qa/evidence.py",
     "studio_tools/model_qa/surface.py",
     "skills/studio-cinematic/references/playbook.md",
