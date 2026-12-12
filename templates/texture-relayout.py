@@ -353,6 +353,12 @@ def carry(objects, old_names, new_name, source, target, size):
     result = bpy.data.images.new("relayout-carry", size, size, alpha=False)
     result.colorspace_settings.name = image.colorspace_settings.name
     kept = {obj.name: list(obj.data.materials) for obj in objects}
+    # Clearing the slots also resets every face's material index: keep them to put back.
+    kept_faces = {}
+    for obj in objects:
+        indices = np.zeros(len(obj.data.polygons), dtype=np.int32)
+        obj.data.polygons.foreach_get("material_index", indices)
+        kept_faces[obj.name] = indices
     temporary = []
     for obj in objects:
         material = bpy.data.materials.new(f"relayout-carry-{obj.name}")
@@ -388,6 +394,7 @@ def carry(objects, old_names, new_name, source, target, size):
         obj.data.materials.clear()
         for material in kept[obj.name]:
             obj.data.materials.append(material)
+        obj.data.polygons.foreach_set("material_index", kept_faces[obj.name])
     for material in temporary:
         bpy.data.materials.remove(material)
     bpy.data.images.remove(result)
@@ -406,6 +413,12 @@ def main():
     ]
     if not objects or (wanted and len(objects) != len(wanted)):
         raise SystemExit("no mesh to lay out, or an --object name was not found")
+    meshes = [o.data.name for o in objects]
+    if len(set(meshes)) != len(meshes):
+        raise SystemExit("two chosen objects share one mesh: make them single-user first, or pick one")
+    for o in objects:
+        if args.layer in o.data.uv_layers:
+            raise SystemExit(f"{o.name} already has a UV layer named {args.layer!r}: pass --layer with a new name")
     if bpy.context.object and bpy.context.object.mode != "OBJECT":
         bpy.ops.object.mode_set(mode="OBJECT")
 
