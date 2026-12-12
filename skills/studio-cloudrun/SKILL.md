@@ -15,6 +15,7 @@ Inputs: the game repository and branch, the game's own setup and capture command
 |---|---|---|---|
 | `here` | This machine, with `xvfb-run` and whatever Vulkan driver it has. In a cloud agent box that is lavapipe, a CPU driver. | A handful of short clips or stills, any time. A small Godot game drew about 2 frames a second at 1280x720 (Forward+, 4 cores). | Free; no approval. |
 | `colab` | A Colab GPU runtime (L4 by default) started by the queue service on the always-on host. | Many clips, full resolution, long runs, anything a CPU driver would take hours over. | Spends Colab compute units; the service starts only on the person's typed go. |
+| `colab` with `"gpu": "CPU"` | A Colab runtime with no GPU (`high_mem` for the High-RAM one, which has more cores), headless by default. | Work that never draws on a GPU: headless sims, balance benches, soaks, test suites. | A small fraction of a GPU's units an hour; slower, fewer cores. Pick it whenever the job needs no GPU: cost over speed for overnight work. |
 
 Neither route gives trustworthy frame timings. A software driver is slow by nature, and on Colab the virtual screen fails to present, which stalls each frame while still drawing it correctly. Read the [runtime notes](references/runtime-notes.md) before using either for performance numbers.
 
@@ -25,7 +26,7 @@ A job is one JSON file ([template](references/job-format.md)):
 ```json
 {
   "schema": 1,
-  "id": "skybreak-polish-clips-1",
+  "id": "mygame-polish-clips-1",
   "type": "godot-capture",
   "repo": "Owner/game",
   "ref": "claude/some-branch",
@@ -41,9 +42,10 @@ A job is one JSON file ([template](references/job-format.md)):
 - `setup` and `command` run from the repository root on the runtime, each one line of shell. `OUT_DIR`, `JOB_ID` and `GODOT` (when the job pins an engine download under `godot`) are set by the runner; the job's own `env` adds the rest.
 - Git decides the build: the runner packs exactly the commit `ref` names. Push first, then queue.
 - No credentials ever go to a runtime, and `env` refuses names that look like secrets. A command that needs a private download has to get it some other way.
+- **Pick the cheapest runtime that fits.** A job that runs Godot `--headless` (bots, sims, benches) needs no GPU and no screen: set `"gpu": "CPU"` (plus `"high_mem": true` for more cores) and a `max_units` ceiling with a low `max_rate`, so it refuses to run at a GPU's rate. A GPU only when the job draws (clips, stills) or runs a model.
 - Check it before anything runs: `python <KIT>/scripts/studio.py cloudrun validate --job job.json` and `... cloudrun plan --job job.json` (prints every step the runner will take).
 
-`studio cloudrun types` lists the job types and the model recipes. Salvage's Colab batches are listed as reserved: they stay on Salvage's own queue.
+`studio cloudrun types` lists the job types and the model recipes. One job type is listed as reserved: another game's own Colab batches, which stay on that game's queue.
 
 ## Model runs (music, sound effects)
 
@@ -51,7 +53,7 @@ A `model-run` job names a recipe shipped in [recipes/](recipes) and a plan; it h
 
 ```json
 {
-  "schema": 1, "id": "skybreak-swings-2", "type": "model-run",
+  "schema": 1, "id": "mygame-swings-2", "type": "model-run",
   "recipe": "stable-audio-open-sfx", "gpu": "L4",
   "plan": {"steps": 100, "guidance": 7, "seconds": 5,
            "cues": [{"id": "heavy-sword-swing", "prompt": "...", "seeds": [2311, 2312]}]},
@@ -88,7 +90,7 @@ COLAB_SESSION=<unique name> bash <KIT>/skills/studio-cloudrun/scripts/colab_job.
 
 The runner signs in with `--auth=oauth2` (COLAB_AUTH to change) and keeps a private CLI state file per session; see references/runtime-notes.md.
 
-It takes its own runtime and does not wait for the queue. It still needs the person's go, since it spends units, and it still waits (without spending) when the account holds no free GPU of that type. A running queue, Salvage batch or other session is never a reason to hold a job back: start it and let it wait for a GPU. The service can also run several queued jobs at once (`MAX_PAR` in `service.env`).
+It takes its own runtime and does not wait for the queue. It still needs the person's go, since it spends units, and it still waits (without spending) when the account holds no free GPU of that type. A running queue, another game's batch or other session is never a reason to hold a job back: start it and let it wait for a GPU. The service can also run several queued jobs at once (`MAX_PAR` in `service.env`).
 
 The number of GPUs at once is the Colab account's limit, not this kit's: in Oct 2026 the account held 2 L4s and refused a third. A job that can use another type (`"gpu": "T4"`) may start while both L4s are busy; whether types share one limit is not yet established.
 
@@ -105,6 +107,20 @@ Rules for the service, set by the person and not by a job:
 - The host runs no job command itself: only `git archive`, `colab` and `ssh`.
 - Host settings live in `~/studio-cloudrun/service.env`, never in this kit or a job.
 - Other queues on the same Colab account keep working: a job waits for a free GPU (up to `GPU_WAIT_MIN`, 240) without spending anything.
+
+## Watch a run while it runs
+
+A Colab run is no longer a black box until it ends. Every minute the host updates the job's live status: stage, the job's own step and ETA, GPU use, units spent so far against the ceiling ([fields](references/job-format.md#live-status)).
+
+- **On the host:** `bash <KIT>/skills/studio-cloudrun/scripts/service.sh status`, or `python <KIT>/scripts/studio.py cloudrun status`.
+- **From a cloud thread:** branch `studio-status/<id>` of the results repository (`STATUS.txt` is one line), pushed every 5 minutes; `studio-results/queue-status` carries `LIVE.txt` for queued jobs.
+- **Report progress from the job:** append lines like `render 140/3000` to `$STUDIO_PROGRESS`. Without them the status shows the last line of the job's log.
+
+Guards that stop a run loudly instead of letting it burn units:
+
+- **No job on the runtime.** A runtime that answers without the job (reset or replaced), a Colab session that is gone, a job process that died without finishing, or no answer over ssh for 5 minutes: exit 5 at once, the runtime stopped. Before this, the runner polled a dead replacement runtime for about 30 minutes.
+- **Idle GPU.** A GPU job whose GPU reads 0 % for 5 minutes while its command runs is stopped and its partial results fetched (exit 6). Blender once rendered 3,000 training views on the CPU of a paid L4. Set `gpu_idle_minutes` for a job that legitimately spends longer on the CPU first, or `0` to turn it off.
+- **One run per job.** The host takes a lock per job id and per session name, and refuses a session name Colab already lists (exit 7), before any runtime exists. Two launches of one job once shared a session name, and one stopped the other's L4.
 
 ## What the results do and do not show
 

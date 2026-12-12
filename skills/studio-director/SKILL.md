@@ -41,7 +41,7 @@ preserve unique run logs and classify completed output before reporting status.
 | Mesh too dense or defective for a rig or collision | `studio blender reduce` from the intact archived original, not a second paid remesh |
 | Generated asset candidate or provider preprocessing | Follow the user's selected provider and verified operation: [studio-tripo](../studio-tripo/SKILL.md) or optional [studio-meshy](../studio-meshy/SKILL.md); local Blender first for trivial repairs. Tripo has a workflow skill only, no `studio tripo` command |
 | Heightfield, authored terrain, Gaea | [studio-terrain](../studio-terrain/SKILL.md) |
-| Nonhumanoid rig, clips, transitions | [studio-animation](../studio-animation/SKILL.md) |
+| Any animation: rig, clips, transitions; human moves (text-to-motion, capture, retarget) or non-human ones (giants, creatures, props) | [studio-animation](../studio-animation/SKILL.md), which picks the branch |
 | Effects, ambience, foley, voice, music | [studio-audio](../studio-audio/SKILL.md) |
 | Import, runtime composition and bounded wiring | [studio-godot](../studio-godot/SKILL.md) |
 | Several launches known before the first one starts | `studio batch --plan <file>` instead of repeated `launch` calls, unless a run's arguments depend on the previous run's verdict |
@@ -50,8 +50,10 @@ preserve unique run logs and classify completed output before reporting status.
 | Free textures, materials, HDRIs, base meshes or modular kits from public libraries, with licence tracking | [studio-assets](../studio-assets/SKILL.md) |
 | Scripted clips, stills or captures drawn with nobody at the machine: here in a cloud box, or on a Colab GPU through the shared queue | [studio-cloudrun](../studio-cloudrun/SKILL.md) |
 | Sound effects or music from open models on a Colab GPU (model-run recipes) | [studio-audio](../studio-audio/SKILL.md) Colab models route, run by [studio-cloudrun](../studio-cloudrun/SKILL.md) |
+| Trailer or story cinematic made with video-generation models (blockout, look stills, renders, edit) | [studio-cinematic](../studio-cinematic/SKILL.md); paid renders through [studio-video-gen](../studio-video-gen/SKILL.md) |
 | Native appearance/input/motion/mix acceptance | [studio-review](../studio-review/SKILL.md) |
-| A whole character end to end (concept and voice approved by the owner, then model, QA, animation, voice lines, effects, sounds, integration and one review page without further stops) | [character pipeline](references/character-pipeline.md) with a [character run record](../../templates/character-run.json) |
+| A whole character end to end (concept and voice approved by the owner, then model, QA, animation, voice lines, effects, sounds, integration and one review page) | [character pipeline](references/character-pipeline.md) with a [character run record](../../templates/character-run.json) |
+| Making one character look right in few owner rounds: what "final" is, whether a body is good enough to keep, which look to build | [studio-character-design](../studio-character-design/SKILL.md): target sheet, body report card, grey body, look bench, one production pass |
 | Overnight, unattended or production-contract run | [overnight-run](references/overnight-run.md) |
 
 First use: follow [Windows setup](../../docs/setup-windows.md) or [Linux setup](../../docs/setup-linux.md). A functional, original [harbor example](../../examples/harbor-pocket/README.md) works independently of any private game. Return a work card, capability result, candidate pointer and decision ledger that another session can consume without this conversation.

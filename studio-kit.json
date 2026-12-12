@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "game-studio-kit",
-  "version": "0.1.27",
+  "version": "0.1.31",
   "skills": [
     {
       "name": "studio-director",
@@ -10,10 +10,6 @@
     {
       "name": "studio-game-design",
       "path": "skills/studio-game-design/SKILL.md"
-    },
-    {
-      "name": "studio-fun-audit",
-      "path": "skills/studio-fun-audit/SKILL.md"
     },
     {
       "name": "studio-art-direction",
@@ -70,6 +66,22 @@
     {
       "name": "studio-cloudrun",
       "path": "skills/studio-cloudrun/SKILL.md"
+    },
+    {
+      "name": "studio-cinematic",
+      "path": "skills/studio-cinematic/SKILL.md"
+    },
+    {
+      "name": "studio-video-gen",
+      "path": "skills/studio-video-gen/SKILL.md"
+    },
+    {
+      "name": "studio-character-design",
+      "path": "skills/studio-character-design/SKILL.md"
+    },
+    {
+      "name": "studio-fun-audit",
+      "path": "skills/studio-fun-audit/SKILL.md"
     }
   ],
   "resources": [
@@ -93,10 +105,7 @@
     "skills/studio-godot/references/architecture.md",
     "skills/studio-godot/references/physics-and-precision.md",
     "skills/studio-godot/references/testing-and-performance.md",
-    "skills/studio-fun-audit/references/kinds-of-fun.md",
-    "skills/studio-fun-audit/references/respawn-and-dead-time.md",
-    "skills/studio-fun-audit/references/worked-examples.md",
-    "skills/studio-fun-audit/references/sources.md",
+    "skills/studio-godot/references/renderer-and-web-pitfalls.md",
     "skills/studio-playtest/references/harness.md",
     "skills/studio-gym/references/room-catalog.md",
     "skills/studio-gym/references/godot-gym.md",
@@ -108,6 +117,7 @@
     "skills/studio-review/references/critic-loop.md",
     "skills/studio-art-direction/references/concept-and-bases.md",
     "skills/studio-blender/references/game-asset-pitfalls.md",
+    "skills/studio-blender/references/texture-layout.md",
     "skills/studio-blender/scripts/lifecycle/Ensure-SupervisedBlenderMCP.ps1",
     "skills/studio-blender/scripts/lifecycle/Test-SupervisedBlenderMCP.ps1",
     "skills/studio-blender/scripts/lifecycle/Stop-SupervisedBlenderMCP.ps1",
@@ -165,7 +175,6 @@
     "studio_tools/validation.py",
     "templates/asset.json",
     "templates/batch-plan.json",
-    "templates/fun-audit.json",
     "templates/gym-plan.json",
     "templates/launch-profile.json",
     "templates/audio-cues.json",
@@ -178,6 +187,7 @@
     "templates/worker-brief.md",
     "templates/work-card.md",
     "templates/playtest-harness.gd",
+    "templates/texture-relayout.py",
     "templates/edit-journal.json",
     "templates/critic.json",
     "studio_tools/run_policy.py",
@@ -196,6 +206,12 @@
     "studio_tools/model_qa/silhouettes.py",
     "studio_tools/model_qa/worker.py",
     "docs/model-qa.md",
+    "docs/character-critique.md",
+    "studio_tools/character_critique/__init__.py",
+    "studio_tools/character_critique/__main__.py",
+    "studio_tools/character_critique/plan.py",
+    "studio_tools/character_critique/rounds.py",
+    "studio_tools/character_critique/sheets.py",
     "skills/studio-assets/references/sources.md",
     "skills/studio-assets/references/sources.json",
     "studio_tools/assets.py",
@@ -211,6 +227,10 @@
     "skills/studio-animation/references/primitive-planning.md",
     "skills/studio-animation/references/block-motion-rules.md",
     "skills/studio-animation/references/runtime-block-rigs.md",
+    "skills/studio-animation/references/generated-mesh-skin.md",
+    "skills/studio-animation/references/human/human-motion.md",
+    "skills/studio-animation/references/human/kimodo.md",
+    "skills/studio-animation/references/motion-source.md",
     "skills/studio-animation/scripts/block_anim/block_chain.gd",
     "skills/studio-animation/scripts/block_anim/two_bone.gd",
     "skills/studio-animation/scripts/block_anim/gait.gd",
@@ -218,12 +238,32 @@
     "skills/studio-animation/scripts/block_anim/motion_check.gd",
     "skills/studio-animation/scripts/block_anim/skin_blocks.gd",
     "skills/studio-animation/scripts/block_anim/selftest.gd",
+    "skills/studio-animation/scripts/kimodo/kimodo_run.py",
+    "skills/studio-animation/scripts/kimodo/kimodo_to_frames.py",
+    "skills/studio-animation/scripts/kimodo/takes.example.json",
     "templates/block-rig.json",
     "studio_tools/character_run.py",
     "templates/character-run.json",
     "skills/studio-director/references/character-pipeline.md",
+    "skills/studio-character-design/references/target-sheet.md",
+    "skills/studio-character-design/references/body-report-card.md",
+    "skills/studio-character-design/references/look-bench.md",
+    "skills/studio-character-design/references/pilot-audit.md",
+    "skills/studio-fun-audit/references/kinds-of-fun.md",
+    "skills/studio-fun-audit/references/respawn-and-dead-time.md",
+    "skills/studio-fun-audit/references/worked-examples.md",
+    "skills/studio-fun-audit/references/sources.md",
+    "templates/fun-audit.json",
     "studio_tools/model_qa/evidence.py",
-    "studio_tools/model_qa/surface.py"
+    "studio_tools/model_qa/surface.py",
+    "skills/studio-cinematic/references/playbook.md",
+    "skills/studio-cinematic/references/method.md",
+    "skills/studio-cinematic/references/reference-video.md",
+    "skills/studio-cinematic/references/prompts.md",
+    "skills/studio-cinematic/references/lessons.md",
+    "skills/studio-video-gen/references/runway.md",
+    "skills/studio-video-gen/references/openrouter.md",
+    "skills/studio-video-gen/scripts/video_job.py"
   ],
   "commands": [
     "check-package",

@@ -41,13 +41,29 @@
       "round_cap": 10,
       "stall_rounds": null,
       "closest_view": null,
-      "review_place": null
+      "review_place": null,
+      "prework": false,
+      "score_bar": {
+        "file": null,
+        "target": null,
+        "floor": null,
+        "cells": [],
+        "accept": null,
+        "anchors": []
+      },
+      "extra_round": {
+        "min_gain": null,
+        "new_approach_required": true
+      }
     }
   },
   "character_pipeline": {
     "voice_approver": null,
     "animation_route": "not_defined",
     "repair_round_cap": 3,
+    "gate_round_cap": 3,
+    "review_distances_m": [],
+    "look_bench": null,
     "runtime_root": null,
     "library": null
   }
