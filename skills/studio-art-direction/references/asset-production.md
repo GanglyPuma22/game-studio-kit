@@ -18,7 +18,7 @@ Worked original example: a porous sea plant reads as a solid paddle at the play 
 
 Worked-decision method: [Kate Compton, So you want to build a generator](https://www.galaxykate.com/blog/generator.html). The sea-plant example is an original proposed application, not observed artistic validation.
 
-## Collision fits the mesh, and destruction is planned with the asset
+## Collision fits the mesh, and destruction is planned with the asset (2026-12-13)
 
 Every world asset a player can touch ships with collision built alongside its mesh, in the same change, and it fits **both ways**:
 
