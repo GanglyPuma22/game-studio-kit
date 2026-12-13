@@ -17,3 +17,15 @@ In an authorized unattended run, make a provisional choice and explain it; do no
 Worked original example: a porous sea plant reads as a solid paddle at the play camera. Compare one branched specimen with one perforated specimen in the same light; choose branching if its gaps survive that view, retain broad color bands, and defer tiny pores. Record that rationale and the two captures before producing size variants. This is an illustrative decision, not measured artistic acceptance.
 
 Worked-decision method: [Kate Compton, So you want to build a generator](https://www.galaxykate.com/blog/generator.html). The sea-plant example is an original proposed application, not observed artistic validation.
+
+## Collision fits the mesh, and destruction is planned with the asset
+
+Every world asset a player can touch ships with collision built alongside its mesh, in the same change, and it fits **both ways**:
+
+- **No air:** no solid surface sits more than a small gap (about 0.4 m at human scale) off a drawn surface. A grapple, tether or foot must never catch open air. One box round a shape that is not a box (trunk, stump, root flare, arch, cut notch, broken top, roof edge) is the usual cause: split it into parts, use convex hulls per part, or trim it.
+- **No ghosts:** surfaces that look solid collide over nearly all of their area (95% is a good bar). Leaves, water, cloth, glass and far backdrops are drawn-only on purpose and are listed as such.
+- **After every state change:** the same holds after the asset breaks, peels, topples, collapses and settles, and after rubble is carried and laid down.
+
+Check it with an automated probe on every map or level the asset is placed on, not only the one it was made for: fire rays at each collision body and flag hits with nothing drawn nearby (air), and sample drawn surfaces for missing collision (ghosts). Keep a per-map baseline that only goes down. A level the probe does not cover cannot claim a pass.
+
+If the game has destruction, plan it in the asset brief before the first build: what breaks, into what, how it falls (whole topple, collapse, peel), what it can knock over (domino chains), and how pieces are carried. Hold every new map to the destruction level of the best existing one, keep competitive maps symmetric, and put new destruction mechanics behind toggles that default on.
